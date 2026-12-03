@@ -364,7 +364,7 @@ function drawStory() {
   const names = ["your address", "public key", "attacker"];
   const right = [p > .25 ? "used" : "a hash", p > .25 ? "public, forever" : "hidden", p > .75 ? "key derived" : p > .5 ? "saved. waiting." : "nothing to save"];
   names.forEach((nm, r) => { const Y = ys[r]; x.font = F; x.fillStyle = T.muted; x.textAlign = "left"; x.fillText(nm, 0, Y - 9);
-    x.textAlign = "right"; x.fillStyle = r === 2 && p > .75 ? T.red : r === 1 && p > .25 ? T.accent : T.muted; x.fillText(right[r], W, Y - 9); x.textAlign = "left";
+    x.textAlign = "right"; x.fillStyle = r === 2 && p > .75 ? T.red : r === 1 && p > .25 ? T.accent : T.muted; x.fillText(right[r], W - cw - 6, Y - 9); x.textAlign = "left";
     for (let i = 0; i < N; i++) { const X = Math.round(i * cw + 3), w = Math.round(cw - 6), seen = i < upto;
       x.strokeStyle = seen ? T.line : "rgba(36,84,58,.35)"; x.strokeRect(X + .5, Math.round(Y) + .5, w - 1, lane - 1);
       if (!seen) continue;
