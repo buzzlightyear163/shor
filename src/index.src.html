@@ -418,7 +418,7 @@ const rpc = (url, method, params) => getJSON(url, { method: "POST", headers: { "
   .then(j => { if (j.error) throw new Error(j.error.message); return j.result; });
 const BTC_API = ["https://mempool.space/api/address/", "https://blockstream.info/api/address/"];
 const ETH_RPC = ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com", "https://1rpc.io/eth"];
-const SOL_RPC = ["https://api.mainnet-beta.solana.com", "https://solana-rpc.publicnode.com"];
+const SOL_RPC = ["https://solana-rpc.publicnode.com", "https://api.mainnet-beta.solana.com"];
 const KNOWN = { "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa": "the genesis block pays its 50 btc to a raw public key (p2pk), so this key has been public since january 2009." };
 const units = (v, dec, keep = 4) => { const s = (Number(v) / 10 ** dec); return s === 0 ? "0" : s < 1e-4 ? "<0.0001" : s.toLocaleString("en-US", { maximumFractionDigits: keep }); };
 

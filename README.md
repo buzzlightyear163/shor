@@ -27,7 +27,7 @@ GitHub → Vercel. Framework: **Other**, no build command, output = root. Every 
 |---|---|
 | BTC exposure (address type + spends) | live, mempool.space (fallback blockstream.info) |
 | ETH exposure (nonce, contract or not, balance) | live, public RPC (publicnode, llamarpc, 1rpc) |
-| SOL exposure (ed25519 on-curve check, balance) | check runs in the browser; balance via public RPC |
+| SOL exposure (ed25519 on-curve check, balance) | check runs in the browser; balance via public RPC (publicnode, fallback mainnet-beta) |
 | Shor simulator (factor 15/21, 5-bit toy key on y² = x³ + 6x + 7 mod 23) | real state-vector simulation, up to 15 qubits |
 | Result card (PNG) + post on X | live |
 | Qubit estimates and timeline | curated, with a source on every row |
