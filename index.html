@@ -1,0 +1,1086 @@
+<!doctype html>
+<html lang="en" data-theme="phosphor">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SHOR — your wallet vs. a quantum computer</title>
+<meta name="description" content="Paste a SOL, BTC or ETH address. See if its public key is exposed, then watch a scaled-down Shor attack run on a real quantum simulator.">
+<meta name="theme-color" content="#050806">
+<meta property="og:title" content="SHOR — your wallet vs. a quantum computer"><meta property="og:description" content="AI that runs quantum attacks on your wallet. Every attack checked by a simulator.">
+<meta property="og:type" content="website"><meta property="og:image" content="/og.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="/og.png">
+<link rel="icon" href="/fav.png"><link rel="apple-touch-icon" href="/fav.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== termkit site system ===== */
+:root{
+  --bg:#f0e7d8; --paper:#f8f3ea; --ink:#2b2a26; --muted:#8b8474; --faint:#b3a993; --line:#3a372f; --hair:#d9d0be;
+  --shadow:#d6ccb8; --accent:#2f9e4f; --red:#c9452e; --glow:none;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace; --pixel:"Silkscreen",var(--mono);
+  --w:1060px; --r:2px;
+}
+[data-theme=phosphor]{ --bg:#050806; --paper:#0b120d; --ink:#d6ffe2; --muted:#5d8a6b; --faint:#3a5a44; --line:#24543a; --hair:#14261b;
+  --shadow:#020302; --accent:#4cf28d; --red:#ff3b30; --glow:0 0 .4em color-mix(in srgb,var(--accent) 70%,transparent); }
+[data-theme=graphite]{ --bg:#131210; --paper:#1a1916; --ink:#efe7d8; --muted:#6f6a60; --faint:#4a463f; --line:#3a362f; --hair:#26241f;
+  --shadow:#0a0908; --accent:#efe7d8; --red:#e0533d; }
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.6 var(--mono);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.4;
+  background-image:radial-gradient(color-mix(in srgb,var(--ink) 9%,transparent) .7px,transparent 1px);background-size:4px 4px}
+[hidden]{display:none!important}
+a{color:inherit} ::selection{background:var(--accent);color:var(--bg)}
+.wrap{position:relative;z-index:1;max-width:var(--w);margin:0 auto;padding:0 24px}
+.mut{color:var(--muted)} .acc{color:var(--accent);text-shadow:var(--glow)} .red{color:var(--red)}
+#bgtape{position:fixed;left:0;right:0;bottom:6vh;width:100%;height:140px;pointer-events:none;z-index:0;opacity:.55}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid transparent;transition:border-color .2s}
+.top.solid{border-bottom-color:var(--hair)}
+.top .wrap{display:flex;align-items:center;gap:28px;height:62px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;font-size:15px}
+.brand canvas{width:26px;height:26px;image-rendering:pixelated}
+.nav{display:flex;gap:20px;margin:0 auto;font-size:12.5px}
+.nav a{color:var(--muted);text-decoration:none;padding:6px 0;border-bottom:2px solid transparent}
+.nav a:hover{color:var(--ink)} .nav a.on{color:var(--ink);border-bottom-color:var(--accent)}
+
+/* buttons, chips, tags */
+.btn{display:inline-flex;align-items:center;gap:.5em;font:500 13px var(--mono);color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:var(--r);
+  padding:.62em 1.1em;box-shadow:3px 3px 0 var(--shadow);cursor:pointer;text-decoration:none;transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--shadow)} .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+[data-theme=phosphor] .btn.pri{background:var(--accent);border-color:var(--accent);box-shadow:3px 3px 0 var(--shadow),var(--glow)}
+.chip{display:inline-block;font-size:12px;padding:.18em .6em;color:var(--muted);border:1px solid transparent;cursor:pointer;background:none;font-family:var(--mono)}
+.chip.on{background:var(--accent);color:var(--bg)} .chip:not(.on):hover{border-color:var(--hair);color:var(--ink)}
+.tag{display:inline-block;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);border:1px solid var(--hair);padding:.15em .55em}
+.lamp{display:inline-flex;align-items:center;gap:.5em;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.lamp::before{content:"";width:7px;height:7px;background:var(--faint)} .lamp.live::before{background:var(--accent);box-shadow:var(--glow);animation:blink 1.6s steps(1) infinite}
+.cur{display:inline-block;width:.55em;height:1.05em;background:var(--accent);vertical-align:-.17em;margin-left:.1em;box-shadow:var(--glow);animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* hero */
+.hero{position:relative;overflow:hidden;padding:92px 0 70px}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
+.prompt{font-size:15px;color:var(--muted);min-height:1.6em}
+.prompt .cmd{color:var(--ink)}
+.hero h1{font-size:clamp(38px,5.4vw,62px);line-height:1.04;font-weight:400;letter-spacing:-.035em;margin:22px 0 20px}
+.hero h1 b{font-weight:700}
+.hero .lede{color:var(--muted);max-width:44ch;font-size:15.5px}
+.ctas{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}
+.ca{display:flex;align-items:center;gap:12px;margin-top:22px;font-size:12px;color:var(--muted)}
+.ca code{color:var(--ink);background:var(--paper);border:1px dashed var(--hair);padding:.3em .6em;font-family:var(--mono);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero-vis{position:relative;height:440px}
+.hero-vis canvas.obj{position:absolute;inset:0;width:100%;height:100%}
+.hero-vis .term{position:absolute;right:0;bottom:12px;width:min(330px,80%)}
+
+/* ticker strip */
+.strip{position:relative;z-index:1;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);overflow:hidden;font-size:12.5px;white-space:nowrap;background:color-mix(in srgb,var(--paper) 50%,transparent)}
+.strip .run{display:inline-flex;gap:40px;padding:11px 0;animation:run 60s linear infinite}
+@keyframes run{to{transform:translateX(-50%)}}
+
+/* sections */
+section.s{position:relative;z-index:1;padding:110px 0 30px}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.eyebrow b{color:var(--accent);font-weight:500} .eyebrow i{flex:0 0 60px;height:1px;background:var(--hair)}
+h2{font-size:clamp(30px,4vw,46px);font-weight:500;letter-spacing:-.03em;line-height:1.1;margin:18px 0 14px}
+h2 .pr{color:var(--faint);font-weight:400;margin-right:.35em}
+.lede{color:var(--muted);max-width:52ch}
+.rule{height:1px;background:var(--hair);margin:90px 0 0}
+
+/* card + terminal */
+.card{background:var(--paper);border:1.5px solid var(--line);border-radius:var(--r);box-shadow:6px 6px 0 var(--shadow);padding:18px;transition:transform .15s,box-shadow .15s}
+a.card,.card.lift{text-decoration:none;color:inherit;display:block}
+a.card:hover,.card.lift:hover{transform:translate(-2px,-3px);box-shadow:8px 9px 0 var(--shadow)}
+.term{background:var(--paper);border:1.5px solid var(--line);border-radius:var(--r);box-shadow:6px 6px 0 var(--shadow);font-size:13px}
+.term .bar{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1.5px solid var(--line);font-size:11px;color:var(--muted)}
+.term .bar i{width:9px;height:9px;border:1.5px solid var(--line);border-radius:50%}
+.term .bar span{margin-left:auto}
+.term .body{padding:14px 16px;line-height:1.9;min-height:3em}
+.term .ln{opacity:.18;transition:opacity .25s} .term .ln.on{opacity:1}
+.term .ln .ok{color:var(--accent);text-shadow:var(--glow)}
+.grid{display:grid;gap:22px}
+.g2{grid-template-columns:1fr 1fr} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+
+/* pinned step sequence */
+.pin{height:300vh} .pin .stick{position:sticky;top:90px}
+.steps{display:grid;grid-template-columns:1fr 1.15fr;gap:40px;margin-top:40px;align-items:start}
+.steplist li{list-style:none;display:flex;gap:14px;padding:14px 0;border-bottom:1px dashed var(--hair);color:var(--faint);transition:color .2s}
+.steplist li b{color:inherit;font-weight:500;width:2em} .steplist li.on{color:var(--ink)} .steplist li.on b{color:var(--accent)}
+.meter{font-size:12px;color:var(--muted);margin-top:14px}
+
+/* fee split */
+.split{display:flex;height:34px;border:1.5px solid var(--line);margin:30px 0 18px}
+.split div{border-right:1.5px solid var(--line);background:repeating-linear-gradient(90deg,var(--c) 0 6px,transparent 6px 8px)}
+.split div:last-child{border-right:0}
+.rows div{display:flex;gap:16px;padding:7px 0;border-bottom:1px dashed var(--hair)} .rows b{width:3em}
+
+/* stat */
+.stat .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.stat .v{font-size:30px;font-weight:500;letter-spacing:-.02em;margin-top:6px}
+
+/* cells (supply / holders grid) */
+.cells{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.cells i{aspect-ratio:1;border:1px dashed var(--hair)} .cells i.f{background:var(--faint);border-color:var(--faint)} .cells i.you{background:var(--accent);border-color:var(--accent)}
+
+/* log */
+.log{height:320px;overflow:hidden;font-size:12.5px;line-height:2;-webkit-mask:linear-gradient(#000 70%,transparent)}
+.log div{display:grid;grid-template-columns:76px 74px 1fr auto;gap:12px;animation:in .35s ease}
+.log .t{color:var(--faint)} .log a{color:var(--muted);text-decoration:none} .log a:hover{color:var(--accent)}
+@keyframes in{from{opacity:0;transform:translateY(-6px)}}
+
+/* man-page faq */
+.man details{border-bottom:1px dashed var(--hair)}
+.man summary{list-style:none;cursor:pointer;padding:18px 0;display:flex;gap:14px;font-weight:500}
+.man summary::-webkit-details-marker{display:none}
+.man summary::before{content:"+";color:var(--accent);width:1em} .man details[open] summary::before{content:"−"}
+.man details p{color:var(--muted);padding:0 0 20px 2.1em;max-width:62ch}
+
+/* footer */
+footer{position:relative;z-index:1;padding:120px 0 60px}
+footer .big{font-size:clamp(34px,6vw,76px);letter-spacing:-.04em;line-height:1}
+footer .fine{display:flex;gap:24px;flex-wrap:wrap;margin-top:50px;font-size:12px;color:var(--muted);border-top:1px solid var(--hair);padding-top:20px}
+
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .6s,transform .6s} .reveal.in{opacity:1;transform:none}
+@media (max-width:860px){
+  .nav{display:none} .top .btn{margin-left:auto} .hero{padding-top:56px} .hero .wrap,.steps,.g2,.g3{grid-template-columns:1fr} .g4{grid-template-columns:1fr 1fr}
+  .hero-vis{height:330px} .pin{height:auto} .pin .stick{position:static} .steplist li{color:var(--ink)} .term .ln{opacity:1}
+  .log div{grid-template-columns:60px 64px 1fr} .log div a{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important} .reveal{opacity:1;transform:none} .term .ln{opacity:1}}
+</style>
+<style>
+/* ===== session layout: the page is one terminal session. sticky command rail left, output right. ===== */
+:root{--w:1200px}
+body::before{opacity:.22}
+.top{background:color-mix(in srgb,var(--bg) 82%,transparent)} .top .wrap{height:64px}
+.top .live{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);margin-left:auto}
+.nav{margin:0 0 0 40px}
+.dot{width:7px;height:7px;background:var(--faint);display:inline-block;flex:none}
+.dot.on{background:var(--accent);box-shadow:var(--glow);animation:blink 1.6s steps(1) infinite} .dot.red{background:var(--red)}
+.k{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.hint{font-size:12px;color:var(--muted);min-height:1.6em;margin-top:10px} .hint.err{color:var(--red)}
+/* hero: the product starts here */
+.hero2{position:relative;min-height:calc(100svh - 64px);display:flex;align-items:center;overflow:hidden;padding:40px 0 90px}
+.hero2 canvas.bg{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.hero2 .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:40px;align-items:center;width:100%}
+.hero2 h1{font-size:clamp(46px,6.1vw,90px);font-weight:400;letter-spacing:-.055em;line-height:.94;margin:28px 0 26px}
+.hero2 h1 b{font-weight:700}
+.hero2 .lede{color:var(--muted);font-size:16px;max-width:46ch;line-height:1.65}
+.inbar{display:flex;border:1.5px solid var(--line);background:var(--paper);height:58px;max-width:580px;box-shadow:6px 6px 0 var(--shadow);transition:border-color .15s}
+.inbar:focus-within{border-color:var(--accent)}
+.inbar input{flex:1;background:none;border:0;padding:0 18px;font:14px var(--mono);color:var(--ink);outline:none;min-width:0}
+.inbar input::placeholder{color:var(--faint)}
+.inbar button{border:0;background:var(--accent);color:var(--bg);font:600 13.5px var(--mono);padding:0 24px;cursor:pointer;display:flex;align-items:center;gap:10px;box-shadow:var(--glow)}
+.inbar button:disabled{opacity:.6;cursor:wait}
+.hero2 .inbar{margin-top:36px}
+.try{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:16px;font-size:12px;color:var(--muted);min-height:26px}
+.try .chip{border:1px solid var(--hair);color:var(--ink)} .try .chip small{color:var(--muted);margin-left:.45em}
+.liveline{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted);margin-top:30px;padding-top:18px;border-top:1px solid var(--hair);max-width:580px}
+.liveline b{color:var(--ink);font-weight:500}
+.statusrow{position:absolute;left:0;right:0;bottom:26px;z-index:1}
+.statusrow .wrap{display:flex !important;gap:28px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.statusrow span{display:inline-flex;align-items:center;gap:8px}
+.statusrow .ca{margin:0 0 0 auto;font-size:11px;letter-spacing:.04em;text-transform:none}
+.vis{position:relative}
+.hud{position:absolute;font-size:11px;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+.hud b{color:var(--ink);font-weight:500}
+/* sessions */
+.sess{position:relative;z-index:1;border-top:1px solid var(--hair)}
+.sess>.wrap{display:grid;grid-template-columns:300px minmax(0,1fr);gap:72px;padding-top:120px;padding-bottom:120px}
+.rail{position:sticky;top:110px;align-self:start}
+.rail .n{font-size:11px;letter-spacing:.16em;color:var(--faint);margin-bottom:14px}
+.rail .cmd{font-size:13px;color:var(--muted);white-space:nowrap} .rail .cmd b{color:var(--ink);font-weight:500}
+.rail h2{font-size:clamp(28px,3vw,38px);font-weight:500;letter-spacing:-.035em;line-height:1.08;margin:16px 0}
+.rail p{color:var(--muted);font-size:14px;line-height:1.7}
+.rail .ctl{margin-top:26px;padding-top:20px;border-top:1px solid var(--hair);display:flex;flex-direction:column;gap:14px}
+.toggles{display:flex;flex-wrap:wrap;gap:6px} .toggles .chip{border:1px solid var(--hair)}
+.out{min-width:0}
+/* story */
+.story{height:340vh}
+.story>.wrap{position:sticky;top:64px;height:calc(100svh - 64px);padding-top:0;padding-bottom:0;align-items:center}
+.story .rail{position:static}
+.beats{margin-top:26px;display:flex;flex-direction:column;gap:2px}
+.beats li{list-style:none;display:grid;grid-template-columns:2.2em 1fr;padding:10px 0;color:var(--faint);font-size:13.5px;line-height:1.55;transition:color .25s}
+.beats li b{font-weight:500} .beats li.done{color:var(--muted)} .beats li.on{color:var(--ink)} .beats li.on b{color:var(--accent);text-shadow:var(--glow)}
+.storybox{border:1px solid var(--hair);background:color-mix(in srgb,var(--paper) 55%,transparent);padding:18px 20px 16px}
+.storybox .hd{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-bottom:14px} .storybox .hd b{color:var(--ink);font-weight:500}
+#storyCv{display:block;width:100%;image-rendering:pixelated}
+/* lists, numbers: hairlines, no cards */
+.list{margin-top:34px;border-top:1px solid var(--hair)}
+.list .empty{padding:44px 0;color:var(--faint);font-size:13px;line-height:1.9}
+.bigstats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.bigstats>div{padding:22px 22px 24px 0} .bigstats>div+div{padding-left:22px;border-left:1px solid var(--hair)}
+.bigstats .v{font-size:clamp(28px,3.2vw,44px);font-weight:500;letter-spacing:-.04em;margin-top:10px;line-height:1}
+.bigstats .s{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.5}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--hair)}
+.facts>div{padding:18px 18px 20px 0;min-width:0} .facts>div+div{padding-left:18px;border-left:1px solid var(--hair)} .facts .v{font-size:16px;margin-top:8px;overflow-wrap:anywhere}
+.callout{display:flex;align-items:center;gap:24px;justify-content:space-between;margin-top:44px;padding:26px 28px;border:1px solid var(--line);background:color-mix(in srgb,var(--paper) 70%,transparent)}
+.callout p{font-size:15px;line-height:1.6;max-width:46ch} .callout p span{color:var(--muted)}
+.out .split{margin-top:0} .out .man summary{padding:20px 0}
+/* attack result */
+.verdict{display:grid;grid-template-columns:auto 1fr;gap:10px 34px;align-items:end;padding:30px 0;border-bottom:1px solid var(--hair)}
+.verdict .big{font-size:clamp(46px,6vw,84px);font-weight:700;letter-spacing:-.055em;line-height:.9}
+.verdict>*{min-width:0} .verdict .what{font-size:14.5px;line-height:1.65;max-width:54ch;overflow-wrap:anywhere} .verdict .what span{color:var(--muted)}
+.big.red{color:var(--red);text-shadow:0 0 .4em color-mix(in srgb,var(--red) 45%,transparent)} .big.acc{color:var(--accent);text-shadow:var(--glow)} .big.mut{color:var(--muted)}
+.duo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);border-bottom:1px solid var(--hair)}
+.duo>div{padding:24px 26px 26px 0;min-width:0} .duo>div+div{padding-left:26px;padding-right:0;border-left:1px solid var(--hair)}
+.duo .k{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.alog{font-size:12.5px;line-height:1.85;margin-top:14px;min-height:250px}
+.alog div{animation:in .3s ease;overflow-wrap:anywhere} .alog .ag{color:var(--faint)} .alog b{color:var(--ink);font-weight:500}
+.toycv{display:block;width:100%;max-width:300px;image-rendering:pixelated;margin-top:16px}
+.toyres{font-size:12.5px;margin-top:14px;line-height:1.75;color:var(--muted)} .toyres b{color:var(--ink);font-weight:500}
+.surv{display:flex;align-items:baseline;gap:26px;flex-wrap:wrap;padding:26px 0;border-bottom:1px solid var(--hair)}
+.surv .y{font-size:clamp(36px,4.4vw,58px);font-weight:600;letter-spacing:-.045em;line-height:1}
+.surv p{font-size:12.5px;color:var(--muted);max-width:58ch;line-height:1.65;flex:1;min-width:240px}
+.sharebox{padding-top:28px} .sharebox canvas{display:block;width:100%;border:1px solid var(--hair)} .sharebox .ctas{margin-top:18px}
+.recent{display:flex;flex-direction:column;gap:2px}
+.recent button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:12px;font-size:12px;padding:6px 0;border-bottom:1px solid var(--hair);color:var(--muted)}
+.recent button:hover{color:var(--ink)} .recent .r{color:var(--red)} .recent .g{color:var(--accent)}
+/* simulator */
+.circ,.hist{display:block;width:100%;image-rendering:pixelated}
+.panel{padding:24px 0;border-bottom:1px solid var(--hair)} .panel .k{margin-bottom:14px;display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+.simres{padding:26px 0;border-bottom:1px solid var(--hair);font-size:14px;line-height:1.75;color:var(--muted)}
+.simres .big{font-size:clamp(28px,3.4vw,44px);font-weight:600;letter-spacing:-.04em;display:block;margin-bottom:8px;color:var(--ink);line-height:1.1}
+.simres b{color:var(--ink);font-weight:500}
+.runbtn{align-self:flex-start}
+/* odds */
+.orow{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:18px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--hair);font-size:13.5px;line-height:1.6}
+.orow .d{color:var(--faint);font-size:12px} .orow .t span{color:var(--muted)} .orow .t a{display:inline-block;font-size:11.5px;color:var(--muted);text-decoration:none;margin-top:4px}
+.orow .t a:hover{color:var(--accent)} .orow .v{font-weight:600;white-space:nowrap;text-align:right}
+footer.f2{position:relative;z-index:1;border-top:1px solid var(--hair);padding:120px 0 50px;overflow:hidden}
+footer.f2 .big{font-size:clamp(40px,7.6vw,118px);letter-spacing:-.06em;line-height:.92;font-weight:400} footer.f2 .big b{font-weight:700}
+footer.f2 .fine{display:flex;gap:24px;flex-wrap:wrap;margin-top:60px;font-size:12px;color:var(--muted);border-top:1px solid var(--hair);padding-top:20px}
+@media (max-width:980px){
+  .sess>.wrap{grid-template-columns:1fr;gap:34px;padding-top:84px;padding-bottom:84px} .rail{position:static}
+  .story{height:auto} .story>.wrap{position:static;height:auto;padding-top:84px;padding-bottom:84px}
+  .bigstats,.facts{grid-template-columns:1fr 1fr} .bigstats>div:nth-child(3),.facts>div:nth-child(3){padding-left:0;border-left:0}
+  .bigstats>div:nth-child(n+3),.facts>div:nth-child(n+3){border-top:1px solid var(--hair)}
+}
+@media (max-width:860px){
+  .hero2{min-height:0;padding:28px 0 130px} .hero2 .wrap{grid-template-columns:1fr;gap:0} .hero2 .vis{height:230px !important;order:-1} .hero2 h1{margin:20px 0}
+  .top .live{display:none} .top .btn{margin-left:auto}
+  .statusrow .wrap{flex-wrap:wrap;gap:8px 18px} .statusrow .ca{margin:0;width:100%}
+  .inbar button span{display:none} .hud{display:none} .hero2 .prompt{font-size:13px;white-space:nowrap}
+  .verdict{grid-template-columns:1fr} .duo{grid-template-columns:1fr} .duo>div+div{padding-left:0;border-left:0;border-top:1px solid var(--hair)}
+  .callout{flex-direction:column;align-items:flex-start} .orow{grid-template-columns:1fr auto} .orow .d{grid-column:1/-1;margin-bottom:-12px}
+  .alog{min-height:0}
+}
+</style>
+</head>
+<body>
+
+<header class="top" id="top"><div class="wrap">
+  <a class="brand" href="#hero"><canvas id="logo"></canvas>shor</a>
+  <nav class="nav"><a href="#story">how</a><a href="#tool">attack</a><a href="#sim">simulator</a><a href="#odds">odds</a><a href="#token">token</a><a href="#faq">faq</a></nav>
+  <span class="live"><i class="dot on"></i><span id="topLive">simulator ready</span></span>
+  <a class="btn" id="buyTop" href="#token">buy</a>
+</div></header>
+
+<section class="hero2" id="hero">
+  <canvas class="bg" id="heroBg"></canvas>
+  <div class="wrap">
+    <div>
+      <div class="prompt"><span>anon@shor-lab ~ %</span> <span class="cmd" id="typed"></span><span class="cur"></span></div>
+      <h1>your wallet<br>vs. a quantum<br><b>computer.</b></h1>
+      <p class="lede">Paste a SOL, BTC or ETH address. See if its public key is already exposed, then watch a scaled-down Shor attack run on a real quantum simulator in your browser.</p>
+      <div class="inbar"><input id="hIn" placeholder="sol / btc / eth address" autocomplete="off" spellcheck="false" aria-label="wallet address"><button id="hGo">▶ <span>attack</span></button></div>
+      <div class="hint" id="heroHint">address only. shor never asks for keys or seed phrases.</div>
+      <div class="try" id="tryHero"><span>or try:</span>
+        <button class="chip" data-a="1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa">satoshi's genesis<small>btc</small></button>
+        <button class="chip" data-a="0x28C6c06298d514Db089934071355E5743bf21d60">binance wallet<small>eth</small></button>
+        <button class="chip" data-a="0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2">weth contract<small>eth</small></button></div>
+      <div class="liveline"><i class="dot on"></i><span id="liveline">largest key a quantum computer has publicly broken: <b>15 bits</b>. yours: <b>256</b>.</span></div>
+    </div>
+    <div class="vis" id="heroVis" style="height:560px">
+      <div class="hud" id="hudA">target <b id="hudT">your public key</b></div>
+      <div class="hud" id="hudB">lock <b class="acc" id="hudL">0.0%</b> · key size <b>256-bit</b></div>
+    </div>
+  </div>
+  <div class="statusrow"><div class="wrap"><span><i class="dot on"></i>key exposure: live</span><span><i class="dot on"></i>shor simulator: live</span><span><i class="dot"></i>agent log: preview</span><span class="ca">ca <code id="ca">posted here and on X at launch</code> <button class="chip" id="copy" hidden>copy</button></span></div></div>
+</section>
+
+<section class="sess story" id="story"><div class="wrap">
+  <div class="rail">
+    <div class="n">01</div>
+    <div class="cmd">anon@shor-lab ~ % <b>shor explain</b></div>
+    <h2>harvest now. crack later.</h2>
+    <p>Your coins are guarded by one number: your private key. Shor's algorithm finds it from the public key. The only question is whether yours is out there.</p>
+    <ol class="beats" id="beats">
+      <li><b>01</b>A fresh BTC or ETH address is only a hash of your key. Nothing to aim at yet.</li>
+      <li><b>02</b>Your first send signs a transaction, and the public key goes on-chain for good. On Solana the address is the public key from day one.</li>
+      <li><b>03</b>Anyone can save that key today and wait. It never changes.</li>
+      <li><b>04</b>The day a machine runs Shor at 256 bits, every saved key opens.</li>
+    </ol>
+  </div>
+  <div class="out"><div class="storybox"><div class="hd"><span><b>one wallet, start to finish</b></span><span class="tag">illustration</span></div><canvas id="storyCv"></canvas></div></div>
+</div></section>
+
+<section class="sess" id="tool"><div class="wrap">
+  <div class="rail">
+    <div class="n">02</div>
+    <div class="cmd">anon@shor-lab ~ % <b>shor attack</b> <span class="lamp live">live</span></div>
+    <h2>check your bag.</h2>
+    <p>Shor reads the chain to see if your public key is already out there, then attacks a 5-bit stand-in for your key on the simulator, so you can watch the exact algorithm work.</p>
+    <div class="ctl">
+      <div class="k">shots per attack</div>
+      <div class="toggles" id="tShots"><button class="chip" data-v="256">256</button><button class="chip on" data-v="1024">1,024</button><button class="chip" data-v="4096">4,096</button></div>
+      <div class="k" id="recentK" hidden>recent · this browser only</div>
+      <div class="recent" id="recent"></div>
+    </div>
+  </div>
+  <div class="out">
+    <div class="inbar" style="max-width:none;box-shadow:none"><input id="tIn" placeholder="paste a sol, btc or eth address" autocomplete="off" spellcheck="false" aria-label="wallet address"><button id="tGo">▶ <span>attack</span></button></div>
+    <div class="hint" id="toolHint">address only. never paste a seed phrase or private key, here or anywhere.</div>
+    <div class="list" id="scanOut"><div class="empty">no attack yet. paste an address above, or tap one of the examples up top.<br><span class="acc">shor attack &lt;address&gt;</span></div></div>
+  </div>
+</div></section>
+
+<section class="sess" id="sim"><div class="wrap">
+  <div class="rail">
+    <div class="n">03</div>
+    <div class="cmd">anon@shor-lab ~ % <b>shor sim</b> <span class="lamp live">live</span></div>
+    <h2>every attack, checked.</h2>
+    <p>A state-vector simulator in your browser: every amplitude, every gate, sampled shots. Small numbers, same algorithm that breaks 256 bits on a big enough machine.</p>
+    <div class="ctl">
+      <div class="k">target</div>
+      <div class="toggles" id="mMode"><button class="chip on" data-v="f15">factor 15</button><button class="chip" data-v="f21">factor 21</button><button class="chip" data-v="toy">toy key</button></div>
+      <div class="k" id="mBaseK">base a</div>
+      <div class="toggles" id="mBase"></div>
+      <div class="k">shots</div>
+      <div class="toggles" id="mShots"><button class="chip" data-v="256">256</button><button class="chip on" data-v="1024">1,024</button><button class="chip" data-v="4096">4,096</button></div>
+      <button class="btn pri runbtn" id="mRun">▶ run circuit</button>
+    </div>
+  </div>
+  <div class="out">
+    <div class="bigstats">
+      <div><div class="k">qubits</div><div class="v" id="sQ">12</div></div>
+      <div><div class="k">amplitudes</div><div class="v" id="sA">4,096</div></div>
+      <div><div class="k">gates</div><div class="v" id="sG">0</div></div>
+      <div><div class="k">shots</div><div class="v acc" id="sS">0</div></div>
+    </div>
+    <div class="panel"><div class="k"><span>circuit</span><span id="circNote"></span></div><canvas class="circ" id="circCv"></canvas></div>
+    <div class="panel"><div class="k"><span id="histK">measured outcomes</span><span id="histNote"></span></div><canvas class="hist" id="histCv"></canvas></div>
+    <div class="simres" id="simRes"><span class="big">ready.</span>Pick a target and run it.</div>
+  </div>
+</div></section>
+
+<section class="sess" id="odds"><div class="wrap">
+  <div class="rail">
+    <div class="n">04</div>
+    <div class="cmd">anon@shor-lab ~ % <b>shor odds --sources</b></div>
+    <h2>the gap is closing.</h2>
+    <p>What the headlines actually say, with the source next to every number. <span class="lamp">curated</span></p>
+  </div>
+  <div class="out">
+    <div class="bigstats">
+      <div><div class="k">largest public break</div><div class="v acc">15 bits</div><div class="s">elliptic-curve key, apr 2026</div></div>
+      <div><div class="k">google estimate</div><div class="v">&lt;500k</div><div class="s">physical qubits for a 256-bit curve key</div></div>
+      <div><div class="k">alice &amp; bob</div><div class="v">~29.6k</div><div class="s">cat qubits, ~62 min, 256-bit curve</div></div>
+      <div><div class="k">odds within 10 yrs</div><div class="v red">28–49%</div><div class="s">expert survey, global risk institute</div></div>
+    </div>
+    <div class="list" style="margin-top:0;border-top:0">
+      <div class="orow"><span class="d">sep 2025</span><div class="t">A 6-bit elliptic-curve key broken on IBM's 133-qubit machine. <span>The public record at the time.</span><br><a href="https://www.coindesk.com/tech/2026/04/24/researcher-wins-1-bitcoin-bounty-for-largest-quantum-attack-on-underlying-tech" target="_blank" rel="noopener">coindesk ↗</a></div><span class="v">6 bits</span></div>
+      <div class="orow"><span class="d">mar 2026</span><div class="t">Google Quantum AI: Shor for 256-bit curves with under 1,200 logical qubits, under 500,000 physical, running in minutes. <span>About 20× fewer than earlier estimates.</span><br><a href="https://research.google/blog/safeguarding-cryptocurrency-by-disclosing-quantum-vulnerabilities-responsibly/" target="_blank" rel="noopener">research.google ↗</a></div><span class="v">&lt;500k</span></div>
+      <div class="orow"><span class="d">mar 2026</span><div class="t">Expert survey puts the odds of a code-breaking quantum computer within 10 years at 28–49%, the highest in the series. <br><a href="https://postquantum.com/security-pqc/quantum-threat-timeline-report-2025/" target="_blank" rel="noopener">postquantum.com ↗</a></div><span class="v">28–49%</span></div>
+      <div class="orow"><span class="d">apr 2026</span><div class="t">A 15-bit key broken on public cloud quantum hardware wins Project Eleven's 1 BTC Q-Day Prize. <span>512× bigger than the record seven months earlier.</span><br><a href="https://www.coindesk.com/tech/2026/04/24/researcher-wins-1-bitcoin-bounty-for-largest-quantum-attack-on-underlying-tech" target="_blank" rel="noopener">coindesk ↗</a></div><span class="v acc">15 bits</span></div>
+      <div class="orow"><span class="d">oct 2026</span><div class="t">Solana and Anza propose Quantumglow: Falcon signatures in place of ed25519, no timeline yet. <span>migration.fail grades Solana's readiness F.</span><br><a href="https://ambcrypto.com/from-alpenglow-to-quantumglow-inside-solanas-post-quantum-plan/" target="_blank" rel="noopener">ambcrypto ↗</a></div><span class="v red">F</span></div>
+      <div class="orow"><span class="d">oct 2026</span><div class="t">Alice &amp; Bob estimate about 29,588 cat qubits could solve a 256-bit curve key in roughly 62 minutes. <span>A resource estimate, not a machine that exists.</span><br><a href="https://news.bitcoin.com/technology/quantum-researchers-30k-qubits-crack-bitcoin-keys-one-hour/" target="_blank" rel="noopener">bitcoin.com ↗</a></div><span class="v">~62 min</span></div>
+      <div class="orow"><span class="d">nov 2026</span><div class="t">Anthropic: an internal Claude model finds a theoretical quantum attack on ML-KEM and ML-DSA, the new post-quantum standards. <span>Reviewers call it "galactic": no practical threat today, and it isn't about wallet keys.</span><br><a href="https://thenextweb.com/news/anthropic-claude-theoretical-attack-post-quantum-encryption" target="_blank" rel="noopener">thenextweb ↗</a> &nbsp;<a href="https://www.ibm.com/think/news/anthropic-claude-math-behind-quantum-safe-security" target="_blank" rel="noopener">ibm ↗</a></div><span class="v">theory</span></div>
+    </div>
+    <div class="callout"><p>"Survives until" is our estimate, not a forecast. <span>Most expert estimates put Q-day in the 2030s, and Google set its own post-quantum deadline for 2029. Shor shows the middle of the 2030–2035 window.</span></p><a class="btn pri" href="#tool">attack my wallet</a></div>
+  </div>
+</div></section>
+
+<section class="sess" id="token"><div class="wrap">
+  <div class="rail">
+    <div class="n">05</div>
+    <div class="cmd">anon@shor-lab ~ % <b>shor token</b></div>
+    <h2>fees build the lab.</h2>
+    <p>Creator fees pay for bigger circuits, more chains and wallet watch. Every 1.00 splits the same way.</p>
+    <div class="ctl"><div class="ctas" style="margin-top:0"><a class="btn pri" id="buy" href="#">buy on pump.fun</a><a class="btn" id="xlink" href="#">follow on X</a></div></div>
+  </div>
+  <div class="out">
+    <div class="split"><div style="flex:60;--c:var(--accent)"></div><div style="flex:40;--c:var(--red)"></div></div>
+    <div class="rows"><div><b class="acc">0.60</b>the lab: bigger circuits, more chains, wallet watch</div><div><b class="red">0.40</b>buyback + burn $SHOR</div></div>
+    <div class="facts" style="border-top:1px solid var(--hair);margin-top:44px">
+      <div><div class="k">ticker</div><div class="v">$SHOR</div></div><div><div class="k">chain</div><div class="v">solana · pump.fun</div></div>
+      <div><div class="k">supply</div><div class="v">1,000,000,000</div></div><div><div class="k">contract</div><div class="v" id="caFact">at launch</div></div>
+    </div>
+    <div class="callout"><p>Shor never asks for a key. <span>An address goes in, a verdict comes out. The simulator runs on your own machine.</span></p><a class="btn pri" href="#hero">attack my wallet</a></div>
+  </div>
+</div></section>
+
+<section class="sess" id="faq"><div class="wrap">
+  <div class="rail">
+    <div class="n">06</div>
+    <div class="cmd">anon@shor-lab ~ % <b>man shor</b></div>
+    <h2>the fine print.</h2>
+    <p>What's live, what's a preview, and what it will never ask you for.</p>
+  </div>
+  <div class="out"><div class="man">
+    <details open><summary>is this financial advice?</summary><p>No. Shor tells you what's already public on-chain and shows how the attack works. It never tells you to buy or sell anything.</p></details>
+    <details><summary>does shor touch my keys?</summary><p>No. Paste an address, nothing else. Never paste a seed phrase or private key, here or anywhere. Your address goes only to public APIs: mempool.space for BTC and public RPC nodes for ETH and SOL.</p></details>
+    <details><summary>is the quantum attack real?</summary><p>The math is. It's a real state-vector simulation of Shor's algorithm: superposition, the oracle, the quantum Fourier transform and sampled shots, on up to 15 qubits. It runs on toy sizes (15, 21 and a 5-bit key), not real quantum hardware, and it can't crack your actual 256-bit key. Nothing can, today.</p></details>
+    <details><summary>what's live and what's preview?</summary><p>Live: the exposure check, balances, the simulator and the result card. Curated: the qubit estimates and the timeline, each with its source. Preview: the agent's narration is scripted (the numbers in it are real), and "survives until" is an estimate, not a forecast.</p></details>
+    <details><summary>why is every solana address exposed?</summary><p>On Solana the address is the ed25519 public key itself. The exception is program-derived addresses, which sit off the curve and have no private key at all. Shor checks that too.</p></details>
+    <details><summary>what about the anthropic news?</summary><p>That work targets the new post-quantum lattice standards (ML-KEM and ML-DSA). Its reviewers say it has no practical effect on deployed systems. The known quantum risk to your wallet is Shor against elliptic-curve keys, and that's what this site shows.</p></details>
+    <details><summary>what can I do about it?</summary><p>On BTC, don't reuse addresses: coins sitting in an address that has never spent only show a hash of the key. On every chain, watch for your network's post-quantum upgrade. Solana's Quantumglow proposal would swap ed25519 for Falcon.</p></details>
+    <details><summary>will shor DM me?</summary><p>Never. Anyone who does is not us.</p></details>
+  </div></div>
+</div></section>
+
+<footer class="f2"><div class="wrap">
+  <div class="big">your wallet vs.<br>a quantum <b>computer.</b><span class="cur"></span></div>
+  <div class="ctas" style="margin-top:40px"><a class="btn pri" href="#hero">attack my wallet</a></div>
+  <div class="fine"><span>$SHOR · solana</span><span>not financial advice</span><span>runs in your browser</span><span id="cafoot"></span></div>
+</div></footer>
+
+<script>
+/* termkit.js: pixel objects, long shadow, LED text. Shared by graphics.html and the site. */
+const TK = (() => {
+  const THEMES = {
+    paper: { bg:"#f0e7d8", shadow:"#dcd2bf", ink:"#2b2a26", muted:"#8b8474", accent:"#2f9e4f", red:"#c9452e", card:"#f8f3ea", line:"#3a372f",
+      outline:"#2e2a23", body:"#ece2c9", hi:"#faf5e8", shade:"#cdbf9f", dark:"#a39372", screen:"#16211a", glare:"#24372b", glow:"#45e07f", led:"#45e07f", slot:"#4a4337", glowBlur:0 },
+    phosphor: { bg:"#050806", shadow:"#020302", ink:"#d6ffe2", muted:"#5d8a6b", accent:"#4cf28d", red:"#ff3b30", card:"#0b120d", line:"#1f3b29",
+      outline:"#0d0f0c", body:"#e6dcc0", hi:"#f6f0de", shade:"#c4b693", dark:"#9a8a68", screen:"#0b1a10", glare:"#173323", glow:"#5cff9a", led:"#5cff9a", slot:"#3b352a", glowBlur:.9 },
+    graphite: { bg:"#131210", shadow:"#0a0908", ink:"#efe7d8", muted:"#6f6a60", accent:"#efe7d8", red:"#e0533d", card:"#1a1916", line:"#33302a",
+      outline:"#0a0908", body:"#ece4d3", hi:"#faf6ec", shade:"#c9bfa9", dark:"#9d927b", screen:"#1b1a17", glare:"#2b2925", glow:"#efe7d8", led:"#7fe0a0", slot:"#3d3a33", glowBlur:.5 },
+  };
+
+  // 3x5 pixel font (M, N, W wider). Rows top to bottom.
+  const FONT = {
+    A:["010","101","111","101","101"],B:["110","101","110","101","110"],C:["011","100","100","100","011"],D:["110","101","101","101","110"],
+    E:["111","100","110","100","111"],F:["111","100","110","100","100"],G:["011","100","101","101","011"],H:["101","101","111","101","101"],
+    I:["111","010","010","010","111"],J:["001","001","001","101","010"],K:["101","101","110","101","101"],L:["100","100","100","100","111"],
+    M:["10001","11011","10101","10001","10001"],N:["1001","1101","1011","1001","1001"],O:["010","101","101","101","010"],P:["110","101","110","100","100"],
+    Q:["010","101","101","110","011"],R:["110","101","110","101","101"],S:["011","100","010","001","110"],T:["111","010","010","010","010"],
+    U:["101","101","101","101","111"],V:["101","101","101","101","010"],W:["10001","10001","10101","11011","10001"],X:["101","101","010","101","101"],
+    Y:["101","101","010","010","010"],Z:["111","001","010","100","111"],
+    0:["111","101","101","101","111"],1:["010","110","010","010","111"],2:["110","001","010","100","111"],3:["110","001","010","001","110"],
+    4:["101","101","111","001","001"],5:["111","100","110","001","110"],6:["011","100","111","101","111"],7:["111","001","010","010","010"],
+    8:["111","101","111","101","111"],9:["111","101","111","001","110"]," ":["0","0","0","0","0"],"-":["000","000","111","000","000"],
+    ".":["0","0","0","0","1"],"+":["000","010","111","010","000"],"%":["101","001","010","100","101"],">":["100","010","001","010","100"],"_":["000","000","000","000","111"],
+  };
+  const glyph = ch => FONT[ch.toUpperCase()] || FONT[" "];
+  const textWidth = (s, k = 1) => [...s].reduce((w, ch, i) => w + glyph(ch)[0].length * k + (i ? k : 0), 0);
+
+  function Grid(w, h) {
+    const c = new Array(w * h).fill(null);
+    return {
+      w, h, c,
+      get(x, y) { return x < 0 || y < 0 || x >= w || y >= h ? null : c[y * w + x]; },
+      set(x, y, v) { if (x >= 0 && y >= 0 && x < w && y < h) c[y * w + x] = v; },
+      rect(x, y, rw, rh, v) { for (let j = 0; j < rh; j++) for (let i = 0; i < rw; i++) this.set(x + i, y + j, v); },
+      text(s, x, y, v, k = 1) {
+        let cx = x;
+        for (const ch of s) { const g = glyph(ch);
+          g.forEach((row, j) => [...row].forEach((b, i) => { if (b === "1") this.rect(cx + i * k, y + j * k, k, k, v); }));
+          cx += g[0].length * k + k; }
+      },
+      outline(v = "outline") { // 1-cell outline around everything that is filled
+        const add = [];
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++)
+          if (!this.get(x, y) && (this.get(x - 1, y) || this.get(x + 1, y) || this.get(x, y - 1) || this.get(x, y + 1))) add.push([x, y]);
+        add.forEach(([x, y]) => this.set(x, y, v));
+      },
+    };
+  }
+
+  // ---------- Objects. Each returns a Grid of palette keys. Build inside a 1-cell margin, then outline. ----------
+  const OBJECTS = {
+    computer({ ticker = "" } = {}) {
+      const t = ticker.replace(/^\$/, "").toUpperCase();
+      const k = t.length <= 4 ? 2 : 1;
+      const tw = textWidth(t, k);
+      const sw = Math.max(24, tw + 8);                    // screen width grows with the ticker
+      const sh = Math.max(16, Math.round(sw * .52));      // and keeps a CRT-ish ratio
+      const mw = sw + 10, mh = sh + 13;                   // monitor housing
+      const W = mw + 6, H = mh + 18, g = Grid(W, H);
+      const mx = 3, my = 1, sx = mx + 4, sy = my + 3;
+      // monitor housing
+      g.rect(mx, my, mw, mh, "body"); g.set(mx, my, null); g.set(mx + mw - 1, my, null);
+      g.rect(mx + 1, my + 1, mw - 2, 1, "hi"); g.rect(mx + 1, my + 1, 1, mh - 3, "hi");
+      g.rect(mx + mw - 2, my + 1, 1, mh - 2, "shade"); g.rect(mx + 1, my + mh - 2, mw - 2, 1, "shade");
+      // bezel + screen
+      g.rect(sx - 1, sy - 1, sw + 2, sh + 2, "shade"); g.rect(sx - 1, sy - 1, sw + 2, 1, "dark"); g.rect(sx - 1, sy - 1, 1, sh + 2, "dark");
+      g.rect(sx, sy, sw, sh, "screen");
+      [[sx, sy], [sx + sw - 1, sy], [sx, sy + sh - 1], [sx + sw - 1, sy + sh - 1]].forEach(([x, y]) => g.set(x, y, "shade"));
+      // screen content: ticker, then a prompt (big ticker) or a little bar chart (long ticker)
+      const th = 5 * k, ty = sy + Math.max(2, Math.floor((sh - th - 5) / 2));
+      g.text(t, sx + Math.floor((sw - tw) / 2), ty, "glow", k);
+      const by = sy + sh - 3;
+      if (k === 2) { g.set(sx + 3, by - 1, "glow"); g.set(sx + 4, by, "glow"); g.set(sx + 3, by + 1, "glow"); g.rect(sx + 6, by + 1, 3, 1, "glow"); }
+      else { [1, 2, 1, 3, 2, 3, 2, 4, 3, 4].forEach((b, i) => g.rect(sx + Math.floor((sw - 19) / 2) + i * 2, by + 2 - b, 1, b, i === 4 ? "red" : "glow")); }
+      // front panel
+      const py = my + mh - 5;
+      g.rect(mx + 4, py, 2, 1, "led"); g.set(mx + 7, py, "red");
+      const fw = Math.min(12, mw - 16); g.rect(mx + mw - 4 - fw, py, fw, 1, "slot"); g.rect(mx + mw - 4 - fw, py + 1, fw, 1, "hi");
+      // neck (3 rows so the outlines of monitor and keyboard stay separate)
+      const ny = my + mh, nx = mx + Math.floor(mw / 2) - 6;
+      g.rect(nx, ny, 12, 3, "shade"); g.rect(nx, ny, 12, 1, "dark");
+      // keyboard slab
+      const kx = 1, kw = W - 2, ky = ny + 3, kh = 10;
+      g.rect(kx, ky, kw, kh, "body"); g.set(kx, ky, null); g.set(kx + kw - 1, ky, null);
+      g.rect(kx + 1, ky + 1, kw - 2, 1, "hi"); g.rect(kx + 1, ky + kh - 1, kw - 2, 1, "shade");
+      const k0 = kx + 3 + ((kw - 6) % 2 ? 1 : 0), k1 = kx + kw - 3;
+      for (let x = k0; x < k1; x += 2) { g.set(x, ky + 3, "dark"); g.set(x, ky + 5, "dark"); }
+      const mid = kx + Math.floor(kw / 2);
+      for (let x = k0; x < k1; x += 2) if (x < mid - 9 || x > mid + 8) g.set(x, ky + 7, "dark");
+      g.rect(mid - 8, ky + 7, 16, 1, "dark");
+      g.outline();
+      return g;
+    },
+    // Example of a custom object: a framed token with a halo. Copy this pattern for new narratives.
+    frame({ ticker = "" } = {}) {
+      const g = Grid(30, 38), t = ticker.replace(/^\$/, "").toUpperCase().slice(0, 1);
+      g.rect(2, 8, 26, 28, "body"); g.rect(3, 9, 24, 1, "hi"); g.rect(3, 9, 1, 26, "hi"); g.rect(26, 9, 1, 26, "shade"); g.rect(3, 34, 24, 1, "shade");
+      g.rect(6, 12, 18, 20, "screen");
+      g.rect(10, 16, 10, 12, "shade"); g.rect(9, 17, 12, 10, "shade"); g.rect(11, 17, 8, 10, "body"); g.rect(10, 18, 10, 8, "body");
+      g.text(t, 14, 20, "dark");
+      g.outline();
+      // details drawn after the outline stay thin: a halo ring floating above
+      g.rect(11, 1, 8, 1, "hi"); g.rect(8, 2, 3, 1, "hi"); g.rect(19, 2, 3, 1, "hi"); g.set(7, 3, "hi"); g.set(22, 3, "shade");
+      g.rect(8, 4, 3, 1, "shade"); g.rect(19, 4, 3, 1, "shade"); g.rect(11, 5, 8, 1, "shade");
+      return g;
+    },
+    // SHOR: a beige key, locked inside a targeting reticle. Brackets and the dot in the key's eye are the one accent.
+    keylock({ brackets = true } = {}) {
+      const W = 50, H = 40, g = Grid(W, H);
+      const cx = 13.5, cy = 20.5, R = 9.2, r = 3.9;           // bow (the key's head) with a hole
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const dx = x + .5 - cx, dy = y + .5 - cy, d = Math.hypot(dx, dy), s = dx + dy;
+        if (d > R || d <= r) continue;
+        let v = "body";
+        if (d > R - 1.4) v = s < -2 ? "hi" : s > 2 ? "shade" : "body";       // outer rim: lit top-left, shaded bottom-right
+        else if (d < r + 1.3) v = s < -1 ? "shade" : s > 1 ? "hi" : "body";  // inner rim: the hole is a dip
+        g.set(x, y, v);
+      }
+      // shaft
+      const sx = 21, sy = 18, sl = 23;
+      g.rect(sx, sy, sl, 5, "body"); g.rect(sx, sy, sl, 1, "hi"); g.rect(sx, sy + 4, sl, 1, "shade");
+      g.rect(sx + 3, sy + 2, sl - 6, 1, "dark");                                // groove
+      g.rect(sx + sl, sy + 1, 1, 3, "shade");                                   // bevelled tip
+      // collar where shaft meets bow
+      g.rect(sx - 1, sy - 1, 3, 7, "body"); g.rect(sx - 1, sy - 1, 3, 1, "hi"); g.rect(sx + 1, sy, 1, 6, "shade");
+      // bit (teeth)
+      [[31, 3], [33, 5], [35, 2], [37, 4], [39, 2], [41, 4]].forEach(([x, h]) => {
+        g.rect(x, sy + 5, 2, h, "body"); g.set(x + 1, sy + 4 + h, "shade"); g.set(x, sy + 4 + h, "shade"); });
+      g.outline();
+      // reticle, drawn after the outline so it stays thin
+      g.set(13, 20, "glow");                                                    // dot in the key's eye
+      if (brackets) {
+        const x0 = 1, x1 = W - 2, y0 = 4, y1 = H - 3, a = 6;
+        [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]].forEach(([x, y, sxn, syn]) => {
+          for (let i = 0; i < a; i++) { g.set(x + i * sxn, y, "glow"); g.set(x, y + i * syn, "glow"); } });
+        // centre ticks on each side
+        const mx = Math.floor(W / 2), my = Math.floor((y0 + y1) / 2);
+        g.rect(mx - 1, y0, 2, 1, "glow"); g.rect(mx - 1, y1, 2, 1, "glow"); g.rect(x0, my, 1, 2, "glow"); g.rect(x1, my, 1, 2, "glow");
+      }
+      return g;
+    },
+  };
+
+  // ---------- Rendering ----------
+  function draw(ctx, grid, o) {
+    const th = typeof o.theme === "string" ? THEMES[o.theme] : o.theme;
+    const cell = o.cell, ox = Math.round(o.x), oy = Math.round(o.y);
+    if (o.shadow !== false) {
+      const len = o.shadowLen ?? 2000, dir = o.shadowDir ?? [1, 1];
+      const sil = document.createElement("canvas"); sil.width = grid.w * cell; sil.height = grid.h * cell;
+      const s = sil.getContext("2d"); s.fillStyle = o.shadowColor || th.shadow;
+      for (let y = 0; y < grid.h; y++) for (let x = 0; x < grid.w; x++) if (grid.get(x, y)) s.fillRect(x * cell, y * cell, cell, cell);
+      for (let i = 1; i <= len; i++) ctx.drawImage(sil, ox + dir[0] * i, oy + dir[1] * i);
+    }
+    for (let y = 0; y < grid.h; y++) for (let x = 0; x < grid.w; x++) {
+      const v = grid.get(x, y); if (!v) continue;
+      ctx.fillStyle = th[v] || v;
+      const glowing = (v === "glow" || v === "led") && th.glowBlur;
+      if (glowing) { ctx.shadowColor = th[v]; ctx.shadowBlur = cell * 2.2 * th.glowBlur; } else ctx.shadowBlur = 0;
+      ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+    }
+    ctx.shadowBlur = 0;
+    return { w: grid.w * cell, h: grid.h * cell };
+  }
+
+  // Big LED-matrix text (WIM-style). Square dots with a gap, optional glow.
+  function led(ctx, s, o) {
+    const k = o.cell, gap = o.gap ?? Math.max(1, Math.round(k * .18));
+    let cx = o.x;
+    ctx.fillStyle = o.color; ctx.shadowColor = o.color; ctx.shadowBlur = o.glow ? k * 1.4 : 0;
+    for (const ch of s.toUpperCase()) { const g = glyph(ch);
+      g.forEach((row, j) => [...row].forEach((b, i) => {
+        const sub = o.sub ?? 2; // each font pixel is drawn as sub×sub dots
+        if (b === "1") for (let a = 0; a < sub; a++) for (let c = 0; c < sub; c++)
+          ctx.fillRect(cx + (i * sub + c) * k, o.y + (j * sub + a) * k, k - gap, k - gap);
+        else if (o.dim) { ctx.save(); ctx.globalAlpha = .07; ctx.shadowBlur = 0;
+          for (let a = 0; a < sub; a++) for (let c = 0; c < sub; c++) ctx.fillRect(cx + (i * sub + c) * k, o.y + (j * sub + a) * k, k - gap, k - gap); ctx.restore(); }
+      }));
+      cx += (g[0].length + 1) * (o.sub ?? 2) * k; }
+    ctx.shadowBlur = 0;
+    return cx - o.x;
+  }
+
+  // Fit a canvas to an element at device pixel ratio and return a ctx in CSS pixels.
+  function canvasFor(el) {
+    const c = document.createElement("canvas"), r = el.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    c.width = Math.round(r.width * d); c.height = Math.round(r.height * d);
+    c.style.cssText = "position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated";
+    el.prepend(c); const ctx = c.getContext("2d"); ctx.scale(d, d); ctx.imageSmoothingEnabled = false; return ctx;
+  }
+
+  return { THEMES, FONT, OBJECTS, Grid, draw, led, canvasFor, textWidth };
+})();
+if (typeof module !== "undefined") module.exports = TK;
+</script>
+<script>
+/* sim.js: a small state-vector quantum simulator and Shor's algorithm on toy sizes.
+   Everything here runs in the browser: real amplitudes, real gates, sampled shots. */
+const SIM = (() => {
+  // ---------- state vector ----------
+  function State(n) {
+    const N = 1 << n, re = new Float64Array(N), im = new Float64Array(N); re[0] = 1;
+    const st = { n, N, re, im, gates: { h: 0, cp: 0, swap: 0, oracle: 0 } };
+    st.h = q => { const m = 1 << q, s = Math.SQRT1_2;
+      for (let i = 0; i < N; i++) if (!(i & m)) { const j = i | m, ar = re[i], ai = im[i], br = re[j], bi = im[j];
+        re[i] = (ar + br) * s; im[i] = (ai + bi) * s; re[j] = (ar - br) * s; im[j] = (ai - bi) * s; }
+      st.gates.h++; };
+    st.cphase = (c, t, th) => { const m = (1 << c) | (1 << t), cr = Math.cos(th), si = Math.sin(th);
+      for (let i = 0; i < N; i++) if ((i & m) === m) { const r = re[i], k = im[i]; re[i] = r * cr - k * si; im[i] = r * si + k * cr; }
+      st.gates.cp++; };
+    st.swap = (a, b) => { const ma = 1 << a, mb = 1 << b;
+      for (let i = 0; i < N; i++) if ((i & ma) && !(i & mb)) { const j = (i ^ ma) | mb;
+        let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+      st.gates.swap++; };
+    st.permute = f => { const r2 = new Float64Array(N), i2 = new Float64Array(N);
+      for (let i = 0; i < N; i++) { const j = f(i); r2[j] += re[i]; i2[j] += im[i]; }
+      re.set(r2); im.set(i2); st.gates.oracle++; };
+    st.prob = i => re[i] * re[i] + im[i] * im[i];
+    return st;
+  }
+  // QFT on qubits [lo, lo+t). Inverse = same gates reversed with negated angles.
+  function qftOps(lo, t) { const ops = [];
+    for (let j = t - 1; j >= 0; j--) { ops.push(["h", lo + j]); for (let k = j - 1; k >= 0; k--) ops.push(["cp", lo + k, lo + j, Math.PI / (1 << (j - k))]); }
+    for (let i = 0; i < t >> 1; i++) ops.push(["swap", lo + i, lo + t - 1 - i]);
+    return ops; }
+  function apply(st, ops, inverse) { const list = inverse ? ops.slice().reverse() : ops;
+    for (const o of list) { if (o[0] === "h") st.h(o[1]); else if (o[0] === "swap") st.swap(o[1], o[2]); else st.cphase(o[1], o[2], inverse ? -o[3] : o[3]); } }
+
+  // marginal distribution over the low `bits` qubits
+  function marginal(st, lo, bits) { const out = new Float64Array(1 << bits), m = (1 << bits) - 1;
+    for (let i = 0; i < st.N; i++) { const p = st.prob(i); if (p > 1e-14) out[(i >> lo) & m] += p; } return out; }
+  // seeded rng so a run can be replayed
+  function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+  function sample(dist, shots, rand) { const cdf = new Float64Array(dist.length); let acc = 0;
+    for (let i = 0; i < dist.length; i++) { acc += dist[i]; cdf[i] = acc; }
+    const counts = new Uint32Array(dist.length);
+    for (let s = 0; s < shots; s++) { const u = rand() * acc; let lo = 0, hi = dist.length - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (cdf[mid] < u) lo = mid + 1; else hi = mid; } counts[lo]++; }
+    return counts; }
+  const gcd = (a, b) => { while (b) [a, b] = [b, a % b]; return Math.abs(a); };
+  const modpow = (b, e, m) => { let r = 1; b %= m; while (e > 0) { if (e & 1) r = r * b % m; b = b * b % m; e >>= 1; } return r; };
+  // continued-fraction convergents of c/Q, return denominators
+  function convergents(c, Q) { const dens = []; let a = c, b = Q, h0 = 1, h1 = 0, k0 = 0, k1 = 1;
+    while (b) { const q = Math.floor(a / b); [a, b] = [b, a - q * b]; [h0, h1] = [q * h0 + h1, h0]; [k0, k1] = [q * k0 + k1, k0]; dens.push(k0); } return dens; }
+
+  // ---------- Shor: factor N (15 or 21) ----------
+  function factor(N, a, shots = 1024, seed = 7) {
+    const m = Math.ceil(Math.log2(N)), t = 2 * m, n = t + m, st = State(n);
+    if (gcd(a, N) !== 1) return { lucky: gcd(a, N) };
+    for (let q = 0; q < t; q++) st.h(q);
+    // work register = |1>, then |x>|y> -> |x>|y * a^x mod N>
+    const ax = Array.from({ length: 1 << t }, (_, x) => modpow(a, x, N)), mask = (1 << t) - 1;
+    st.permute(i => i | (1 << t));                        // set work register to 1 (basis relabel: |x>|0> -> |x>|1>)
+    st.gates.oracle--;                                   // that relabel is state prep, not part of the oracle count
+    st.permute(i => { const x = i & mask, y = i >> t; return y < N ? x | ((y * ax[x] % N) << t) : i; });
+    apply(st, qftOps(0, t), true);
+    const dist = marginal(st, 0, t), rand = rng(seed), counts = sample(dist, shots, rand);
+    // classical post-processing over the most common outcomes
+    const top = [...counts.keys()].filter(i => counts[i]).sort((x, y) => counts[y] - counts[x]);
+    let r = 0, used = null;
+    for (const c of top) { if (!c) continue;
+      for (const d of convergents(c, 1 << t)) if (d > 0 && d < N && modpow(a, d, N) === 1) { r = d; used = c; break; }
+      if (r) break; }
+    let f = null;
+    if (r && r % 2 === 0) { const h = modpow(a, r / 2, N); if (h !== N - 1) { const p = gcd(h - 1, N), q = gcd(h + 1, N); if (p > 1 && p < N) f = [p, N / p]; else if (q > 1 && q < N) f = [q, N / q]; } }
+    return { N, a, t, m, qubits: n, amps: st.N, gates: st.gates, dist, counts, shots, r, used, factors: f };
+  }
+
+  // ---------- toy elliptic curve: y^2 = x^3 + 6x + 7 (mod 23), cyclic, 32 points ----------
+  const CURVE = { p: 23, a: 6, b: 7, G: [4, 7], n: 32 };
+  const inv = (x, p) => modpow(((x % p) + p) % p, p - 2, p);
+  function ecAdd(P, Q) { const { p, a } = CURVE;
+    if (!P) return Q; if (!Q) return P;
+    if (P[0] === Q[0] && (P[1] + Q[1]) % p === 0) return null;
+    const l = P[0] === Q[0] && P[1] === Q[1] ? (3 * P[0] * P[0] + a) * inv(2 * P[1], p) % p : ((Q[1] - P[1] + p) % p) * inv(Q[0] - P[0], p) % p;
+    const x = ((l * l - P[0] - Q[0]) % p + 2 * p) % p; return [x, ((l * (P[0] - x) - P[1]) % p + p) % p]; }
+  function ecMul(k, P) { let R = null, A = P; k = ((k % CURVE.n) + CURVE.n) % CURVE.n; while (k) { if (k & 1) R = ecAdd(R, A); A = ecAdd(A, A); k >>= 1; } return R; }
+  // every point on the curve, sorted by coordinates (not by discrete log): the work register stores this index
+  const POINTS = (() => { const { p, a, b } = CURVE, out = [null];
+    for (let x = 0; x < p; x++) for (let y = 0; y < p; y++) if ((y * y - (x * x * x + a * x + b)) % p === 0) out.push([x, y]); return out; })();
+  const pid = P => P ? POINTS.findIndex(q => q && q[0] === P[0] && q[1] === P[1]) : 0;
+
+  // Shor for the discrete log: |a>|b>|0> -> |a>|b>|aG + bQ>, QFT on both registers, measure (c, d), then k = d / c mod n
+  function ecdlp(k, shots = 1024, seed = 11) {
+    const t = 5, n = 3 * t, st = State(n), mask = (1 << t) - 1, Q = ecMul(k, CURVE.G);
+    for (let q = 0; q < 2 * t; q++) st.h(q);
+    const aG = Array.from({ length: 32 }, (_, i) => ecMul(i, CURVE.G)), bQ = Array.from({ length: 32 }, (_, i) => ecMul(i, Q));   // multiples of the public point: the oracle never sees k
+    st.permute(i => { const A = i & mask, B = (i >> t) & mask, w = i >> (2 * t); return A | (B << t) | ((w ^ pid(ecAdd(aG[A], bQ[B]))) << (2 * t)); });
+    apply(st, qftOps(0, t), false); apply(st, qftOps(t, t), false);
+    const dist = marginal(st, 0, 2 * t), counts = sample(dist, shots, rng(seed));
+    // read the outcomes: any (c, d) with c odd gives k = d * c^-1 mod 32
+    let found = null, tries = 0;
+    const order = [...counts.keys()].filter(i => counts[i]).sort((x, y) => counts[y] - counts[x]);
+    for (const i of order) { const c = i & mask, d = i >> t; tries++;
+      if (c & 1) { const ci = [...Array(32).keys()].find(z => (c * z) % 32 === 1), kk = (d * ci) % 32;
+        found = { c, d, k: kk, ok: same(ecMul(kk, CURVE.G), Q) }; break; } }
+    return { k, Q, qubits: n, amps: st.N, gates: st.gates, dist, counts, shots, found, tries, curve: CURVE, points: POINTS.length };
+  }
+  const same = (P, Q) => (!P && !Q) || (P && Q && P[0] === Q[0] && P[1] === Q[1]);
+
+  // a 5-bit toy key from any address, so the attack is "on" the user's wallet
+  async function toyKey(addr) {
+    const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(addr)));
+    return 1 + (h[0] % 31); }
+
+  return { State, qftOps, apply, marginal, factor, ecdlp, ecMul, ecAdd, CURVE, POINTS, toyKey, convergents, modpow, gcd };
+})();
+if (typeof module !== "undefined") module.exports = SIM;
+</script>
+<script>
+const CONFIG = { ca: "", x: "https://x.com/", site: "", ticker: "$SHOR", object: "keylock", theme: document.documentElement.dataset.theme, qday: 2032 };
+const T = TK.THEMES[CONFIG.theme], reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
+const fmt = n => n.toLocaleString("en-US"), sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+const short = a => a.length > 14 ? a.slice(0, 6) + "…" + a.slice(-4) : a;
+const FONT = "JetBrains Mono, ui-monospace, monospace";
+
+// ---------- CA, links ----------
+if (CONFIG.ca) { $("#ca").textContent = CONFIG.ca; $("#copy").hidden = false; $("#cafoot").textContent = "ca " + CONFIG.ca; $("#caFact").textContent = short(CONFIG.ca);
+  $("#copy").onclick = () => navigator.clipboard.writeText(CONFIG.ca).then(() => $("#copy").textContent = "copied").catch(() => {});
+  ["#buy", "#buyTop"].forEach(s => $(s).href = "https://pump.fun/coin/" + CONFIG.ca); }
+else { $("#buy").removeAttribute("href"); $("#buy").textContent = "live at launch"; $("#buy").style.opacity = .6; }
+$("#xlink").href = CONFIG.x;
+
+// ---------- logo + hero object ----------
+{ const g = TK.OBJECTS[CONFIG.object]({ brackets: false }), c = $("#logo"), k = 2;
+  c.width = g.w * k; c.height = g.h * k; TK.draw(c.getContext("2d"), g, { theme: T, cell: k, x: 0, y: 0, shadow: false });
+  c.style.width = Math.round(26 * g.w / g.h) + "px"; }
+function drawHero() {
+  const hero = $("#hero"), c = $("#heroBg"), d = devicePixelRatio || 1, r = hero.getBoundingClientRect(), a = $("#heroVis").getBoundingClientRect();
+  c.width = r.width * d; c.height = r.height * d; const x = c.getContext("2d"); x.scale(d, d); x.imageSmoothingEnabled = false;
+  const g = TK.OBJECTS[CONFIG.object]({});
+  const cell = Math.max(4, Math.floor(Math.min(a.width * .98 / g.w, a.height * .8 / g.h)));
+  const ox = a.left - r.left + (a.width - g.w * cell) * .5, oy = a.top - r.top + (a.height - g.h * cell) * .42;
+  TK.draw(x, g, { theme: T, cell, x: ox, y: oy, shadowLen: 2200 });
+  const vx = ox - (a.left - r.left), vy = oy - (a.top - r.top);
+  $("#hudA").style.cssText = `left:${vx + cell}px;top:${vy + cell * 4 - 26}px`;
+  $("#hudB").style.cssText = `right:${a.width - (vx + g.w * cell) + cell}px;top:${vy + (g.h - 2) * cell + 12}px`;
+}
+drawHero(); addEventListener("resize", drawHero); document.fonts.ready.then(drawHero);
+{ const cmd = "shor attack --wallet", el = $("#typed"); if (reduce) el.textContent = cmd;
+  else { let i = 0; const t = setInterval(() => { el.textContent = cmd.slice(0, ++i); if (i >= cmd.length) clearInterval(t); }, 70); } }
+
+// ---------- 01 story: one wallet's life, scroll-driven ----------
+const STORY = { N: 16, send: 5, crack: 15, today: 9, p: 0 };
+const BITS = [2, 2, 3, 4, 4, 5, 6, 6, 6, 15, 24, 40, 64, 110, 170, 256];   // index 9 = 15 bits (apr 2026). After that: unknown, drawn dotted.
+function drawStory() {
+  const c = $("#storyCv"), d = devicePixelRatio || 1, W = Math.round(c.parentElement.clientWidth - 40), small = W < 600;
+  const H = Math.round(small ? W * 1.12 : Math.min(W * .62, innerHeight * .56));
+  if (c.width !== W * d || c.height !== H * d) { c.width = W * d; c.height = H * d; c.style.height = H + "px"; }
+  const x = c.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H);
+  const S = STORY, p = S.p, N = S.N, cw = W / N, upto = Math.min(N, p * N * 1.25 + .6), F = "11px " + FONT;
+  const top = 30, lane = Math.max(14, Math.min(cw * .62, 24)), gap = 30, ph = H - top - 3 * (lane + gap) - 30, px = Math.max(2, Math.round(cw / 14));
+  const py = b => top + ph - Math.log2(b) / 8 * ph, ys = [0, 1, 2].map(i => top + ph + 44 + i * (lane + gap));
+  for (let i = 0; i <= N; i++) { x.fillStyle = i <= upto ? "rgba(214,255,226,.07)" : "rgba(214,255,226,.03)"; x.fillRect(Math.round(i * cw), top - 4, 1, H - top); }
+  // the 256-bit line: your key
+  x.fillStyle = T.red; for (let X = 0; X < W; X += 6) x.fillRect(X, Math.round(py(256)), 3, 1);
+  x.font = F; x.textAlign = "right"; x.fillText(small ? "256 bits" : "256 bits · the key in your wallet", W, top - 10);
+  x.textAlign = "left"; x.fillStyle = T.muted; x.fillText(small ? "largest key broken" : "largest key broken by a quantum computer", 0, top - 10);
+  // the record line: solid up to today, dotted after (nobody knows the shape)
+  for (let i = 0; i < Math.floor(upto); i++) { const b = BITS[i], pb = i ? BITS[i - 1] : b, X0 = Math.round(i * cw), X1 = Math.round((i + 1) * cw), past = i <= S.today;
+    x.fillStyle = past ? T.accent : T.muted; const step = past ? px * 1.5 : px * 3;
+    for (let X = X0; X < X1; X += step) x.fillRect(X, Math.round(py(b)), px, px);
+    for (let Y = Math.min(py(b), py(pb)); Y <= Math.max(py(b), py(pb)); Y += step) x.fillRect(X0, Math.round(Y), px, px); }
+  if (upto > S.today + .5) { const X = S.today * cw, Y = py(15); x.fillStyle = T.accent; x.fillRect(Math.round(X + cw / 2) - 3, Math.round(Y) - 3, 7, 7);
+    x.font = "500 11px " + FONT; x.fillText(small ? "15 bits" : "15 bits · apr 2026", Math.min(X + cw / 2 + 10, W - 130), Y - 10);
+    if (!small) { x.fillStyle = T.muted; x.font = F; x.fillText("the rest is unknown", Math.min(X + cw * 1.3, W - 140), Y + 26); } }
+  // lanes
+  const names = ["your address", "public key", "attacker"];
+  const right = [p > .25 ? "used" : "a hash", p > .25 ? "public, forever" : "hidden", p > .75 ? "key derived" : p > .5 ? "saved. waiting." : "nothing to save"];
+  names.forEach((nm, r) => { const Y = ys[r]; x.font = F; x.fillStyle = T.muted; x.textAlign = "left"; x.fillText(nm, 0, Y - 9);
+    x.textAlign = "right"; x.fillStyle = r === 2 && p > .75 ? T.red : r === 1 && p > .25 ? T.accent : T.muted; x.fillText(right[r], W, Y - 9); x.textAlign = "left";
+    for (let i = 0; i < N; i++) { const X = Math.round(i * cw + 3), w = Math.round(cw - 6), seen = i < upto;
+      x.strokeStyle = seen ? T.line : "rgba(36,84,58,.35)"; x.strokeRect(X + .5, Math.round(Y) + .5, w - 1, lane - 1);
+      if (!seen) continue;
+      if (r === 0) { x.fillStyle = "rgba(76,242,141,.10)"; x.fillRect(X + 2, Y + 2, w - 4, lane - 4); }
+      if (r === 1 && i > S.send && p > .25) { x.fillStyle = "rgba(76,242,141,.32)"; x.fillRect(X + 2, Y + 2, w - 4, lane - 4); }
+      if (r === 2 && i > S.send && i < S.crack && p > .5) { x.fillStyle = T.muted; x.fillRect(X + w / 2 - 1, Y + lane / 2 - 1, 2, 2); } } });
+  const mark = (r, i, label, color) => { const X = Math.round(i * cw + 3), w = Math.round(cw - 6), Y = ys[r];
+    x.fillStyle = color; x.shadowColor = color; x.shadowBlur = 12; x.fillRect(X, Y, w, lane); x.shadowBlur = 0;
+    if (w >= 30) { x.fillStyle = T.bg; x.font = "600 10px " + FONT; x.textAlign = "center"; x.fillText(label, X + w / 2, Y + lane / 2 + 3.5); x.textAlign = "left"; } };
+  if (p > .25) { mark(0, S.send, "send", T.accent); mark(1, S.send, "pub", T.accent);
+    const cx = Math.round(S.send * cw + cw / 2); x.fillStyle = T.accent; for (let Y = ys[0] - 4; Y < ys[2] + lane; Y += 6) if (Y < ys[0] || Y > ys[0] + lane) x.fillRect(cx, Y, 1, 3);
+    x.font = "500 11px " + FONT; x.textAlign = cx < W / 2 ? "left" : "right"; x.fillText("first send", cx + (cx < W / 2 ? 8 : -8), ys[0] - 22); x.textAlign = "left"; }
+  if (p > .5) mark(2, S.send, "save", T.ink);
+  if (p > .75) { mark(2, S.crack, "crack", T.red); const cx = Math.round(S.crack * cw + cw / 2);
+    x.fillStyle = T.red; for (let Y = py(256); Y < ys[2]; Y += 6) x.fillRect(cx, Y, 1, 3);
+    x.font = "600 " + (small ? 12 : 13) + "px " + FONT; x.textAlign = "right"; x.fillText("q-day ?", cx - 8, top + ph * .38); x.textAlign = "left"; }
+}
+function storyScroll() { const s = $("#story"), r = s.getBoundingClientRect(), span = r.height - innerHeight;
+  STORY.p = innerWidth <= 980 ? 1 : span > 0 ? Math.min(1, Math.max(0, -r.top / span)) : 1; drawStory();
+  const n = Math.min(3, Math.floor(STORY.p * 4)); $$("#beats li").forEach((li, i) => { li.classList.toggle("on", i === n); li.classList.toggle("done", i < n); }); }
+addEventListener("scroll", () => requestAnimationFrame(storyScroll), { passive: true }); addEventListener("resize", () => { $("#storyCv").width = 0; storyScroll(); });
+document.fonts.ready.then(() => { $("#storyCv").width = 0; storyScroll(); }); storyScroll();
+
+// ---------- 02 attack: exposure check (live, free public APIs) ----------
+const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+function b58(s) { let n = 0n; for (const c of s) { const i = B58.indexOf(c); if (i < 0) return null; n = n * 58n + BigInt(i); }
+  const b = []; while (n > 0n) { b.unshift(Number(n & 255n)); n >>= 8n; } for (const c of s) { if (c === "1") b.unshift(0); else break; } return Uint8Array.from(b); }
+// ed25519: is this 32-byte string a point on the curve? (program-derived addresses are not, and have no private key)
+const EP = 2n ** 255n - 19n, emod = a => { a %= EP; return a < 0n ? a + EP : a; };
+const epow = (b, e) => { let r = 1n; b = emod(b); while (e > 0n) { if (e & 1n) r = r * b % EP; b = b * b % EP; e >>= 1n; } return r; };
+const ED = emod(-121665n * epow(121666n, EP - 2n));
+function onCurve(bytes) { let y = 0n; for (let i = 31; i >= 0; i--) y = (y << 8n) | BigInt(bytes[i]); y &= (1n << 255n) - 1n; if (y >= EP) return false;
+  const y2 = y * y % EP, u = emod(y2 - 1n), v = emod(ED * y2 + 1n), v3 = v * v % EP * v % EP, v7 = v3 * v3 % EP * v % EP;
+  const x = u * v3 % EP * epow(u * v7 % EP, (EP - 5n) / 8n) % EP, vx2 = v * x % EP * x % EP; return vx2 === u || vx2 === emod(-u); }
+function detect(raw) { let a = raw.trim();
+  if (/^0x[0-9a-fA-F]{40}$/.test(a)) return { chain: "eth", a, curve: "secp256k1" };
+  if (/^bc1/i.test(a)) { a = a.toLowerCase();
+    if (/^bc1p[02-9ac-hj-np-z]{58}$/.test(a)) return { chain: "btc", a, type: "p2tr", label: "taproot (bc1p)", curve: "secp256k1" };
+    if (/^bc1q[02-9ac-hj-np-z]{38}$/.test(a)) return { chain: "btc", a, type: "p2wpkh", label: "segwit (bc1q)", curve: "secp256k1" };
+    if (/^bc1q[02-9ac-hj-np-z]{58}$/.test(a)) return { chain: "btc", a, type: "p2wsh", label: "segwit script (bc1q)", curve: "secp256k1" };
+    return null; }
+  if (!/^[1-9A-HJ-NP-Za-km-z]{25,44}$/.test(a)) return null;
+  const b = b58(a); if (!b) return null;
+  if (b.length === 25 && (b[0] === 0 || b[0] === 5)) return { chain: "btc", a, type: b[0] ? "p2sh" : "p2pkh", label: b[0] ? "script (3…)" : "legacy (1…)", curve: "secp256k1" };
+  if (b.length === 32) return { chain: "sol", a, bytes: b, curve: "ed25519" };
+  return null; }
+async function getJSON(url, opts = {}, ms = 8000) { const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(url, { ...opts, signal: c.signal }); if (!r.ok) throw new Error("http " + r.status); return await r.json(); } finally { clearTimeout(t); } }
+async function firstOk(list, fn) { let err; for (const u of list) { try { return await fn(u); } catch (e) { err = e; } } throw err; }
+const rpc = (url, method, params) => getJSON(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) })
+  .then(j => { if (j.error) throw new Error(j.error.message); return j.result; });
+const BTC_API = ["https://mempool.space/api/address/", "https://blockstream.info/api/address/"];
+const ETH_RPC = ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com", "https://1rpc.io/eth"];
+const SOL_RPC = ["https://api.mainnet-beta.solana.com", "https://solana-rpc.publicnode.com"];
+const KNOWN = { "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa": "the genesis block pays its 50 btc to a raw public key (p2pk), so this key has been public since january 2009." };
+const units = (v, dec, keep = 4) => { const s = (Number(v) / 10 ** dec); return s === 0 ? "0" : s < 1e-4 ? "<0.0001" : s.toLocaleString("en-US", { maximumFractionDigits: keep }); };
+
+async function exposure(info) {
+  const out = { ...info, verdict: "unknown", why: "", bal: "n/a", log: [], net: true };
+  if (info.chain === "btc") {
+    out.log.push(`chain <b>btc</b> · type <b>${info.type}</b> (${info.label})`);
+    if (info.type === "p2tr") { out.verdict = "exposed"; out.why = "taproot addresses carry a (tweaked) public key inside the address itself. it was public the moment the address existed."; }
+    try { const s = await firstOk(BTC_API, u => getJSON(u + info.a)), cs = s.chain_stats, ms = s.mempool_stats || {};
+      const spent = cs.spent_txo_count + (ms.spent_txo_count || 0), txs = cs.tx_count + (ms.tx_count || 0), sats = (cs.funded_txo_sum - cs.spent_txo_sum) + ((ms.funded_txo_sum || 0) - (ms.spent_txo_sum || 0));
+      out.bal = units(sats, 8, 8) + " btc"; out.log.push(`asked mempool.space · <b>${fmt(txs)}</b> txs · <b>${fmt(spent)}</b> spends · balance <b>${out.bal}</b>`);
+      if (info.type !== "p2tr") {
+        if (KNOWN[info.a]) { out.verdict = "exposed"; out.why = KNOWN[info.a]; }
+        else if (spent > 0) { out.verdict = "exposed"; out.why = info.type === "p2sh" || info.type === "p2wsh" ? `this address has spent ${fmt(spent)}×. a spend publishes the full script, keys included.` : `this address has spent ${fmt(spent)}×. every spend publishes the public key right next to the signature.`; }
+        else if (txs === 0) { out.verdict = "hidden"; out.why = "never used. only a hash of the key exists on-chain."; }
+        else { out.verdict = "hidden"; out.why = `received ${fmt(txs)} txs, never spent. only a hash of the key is public. the first spend reveals it.`; }
+        if (out.verdict === "exposed" && sats > 0 && !KNOWN[info.a]) out.why += " and it still holds coins.";
+      }
+    } catch (e) { out.net = false; out.log.push(`<span class="red">couldn't reach mempool.space</span>`); if (out.verdict === "unknown") out.why = "couldn't reach mempool.space right now. try again in a minute."; }
+  }
+  if (info.chain === "eth") {
+    out.log.push(`chain <b>eth</b> · curve <b>secp256k1</b>`);
+    try { const [nonce, code, bal] = await firstOk(ETH_RPC, u => Promise.all([rpc(u, "eth_getTransactionCount", [info.a, "latest"]), rpc(u, "eth_getCode", [info.a, "latest"]), rpc(u, "eth_getBalance", [info.a, "latest"])]));
+      const n = parseInt(nonce, 16), wei = BigInt(bal), delegated = code && code.startsWith("0xef0100"), contract = code && code !== "0x" && !delegated;
+      out.bal = units(wei / 10n ** 12n, 6) + " eth"; out.type = contract ? "contract" : delegated ? "eoa · 7702" : "eoa"; out.label = contract ? "smart contract" : "wallet (eoa)";
+      out.log.push(`asked a public rpc · nonce <b>${fmt(n)}</b> · code <b>${contract ? "yes" : "none"}</b> · balance <b>${out.bal}</b>`);
+      if (contract) { out.verdict = "no key"; out.why = "this is a smart contract. contracts have no private key, so there's nothing here for shor to find. the keys of whoever controls it are another story."; }
+      else if (n > 0) { out.verdict = "exposed"; out.why = `this address has sent ${fmt(n)} transaction${n === 1 ? "" : "s"}. each one carries a signature the public key can be recovered from.`; }
+      else { out.verdict = "hidden"; out.why = "never sent a transaction. only a hash of the key (the address itself) is public."; }
+    } catch (e) { out.net = false; out.type = "eoa?"; out.label = "wallet"; out.log.push(`<span class="red">couldn't reach a public rpc</span>`); out.why = "couldn't reach a public ethereum node right now. try again in a minute."; }
+  }
+  if (info.chain === "sol") {
+    const on = onCurve(info.bytes); out.type = on ? "wallet" : "pda"; out.label = on ? "ed25519 public key" : "program-derived";
+    out.log.push(`chain <b>sol</b> · curve <b>ed25519</b> · on curve: <b>${on ? "yes" : "no"}</b>`);
+    if (on) { out.verdict = "exposed"; out.why = "on solana the address is the ed25519 public key itself. it was exposed the moment it was created."; }
+    else { out.verdict = "no key"; out.why = "this address is off the curve: a program-derived address. no private key exists for it, so shor has nothing to find."; }
+    try { const r = await firstOk(SOL_RPC, u => rpc(u, "getBalance", [info.a])); out.bal = units(r.value, 9) + " sol"; out.log.push(`asked a public rpc · balance <b>${out.bal}</b>`); }
+    catch (e) { out.log.push(`<span class="mut">balance unavailable (rpc busy)</span>`); }
+  }
+  out.surv = out.verdict === "exposed" ? `~${CONFIG.qday}*` : out.verdict === "hidden" ? "until you spend*" : out.verdict === "no key" ? "no key" : "?";
+  return out;
+}
+
+// toy attack grid: 32 × 32 outcomes (c, d). valid pairs sit on the line d = k·c mod 32
+function drawToy(cv, res, prog = 1) {
+  const d = devicePixelRatio || 1, W = Math.min(300, cv.parentElement.clientWidth), pad = 18, cs = Math.floor((W - pad - 3) / 32), S = cs * 32 + pad + 3;
+  cv.width = S * d; cv.height = S * d; cv.style.width = S + "px"; cv.style.height = S + "px";
+  const x = cv.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, S, S);
+  const max = Math.max(...res.counts);
+  for (let c = 0; c < 32; c++) for (let dd = 0; dd < 32; dd++) { const X = pad + c * cs, Y = (31 - dd) * cs, n = res.counts[c | (dd << 5)];
+    x.fillStyle = "rgba(214,255,226,.045)"; x.fillRect(X, Y, cs - 1, cs - 1);
+    if (n) { x.globalAlpha = Math.min(1, .25 + .75 * n / max) * prog; x.fillStyle = T.accent; x.fillRect(X, Y, cs - 1, cs - 1); x.globalAlpha = 1; } }
+  if (res.found && prog >= 1) { const X = pad + res.found.c * cs, Y = (31 - res.found.d) * cs; x.strokeStyle = T.ink; x.lineWidth = 1.5; x.strokeRect(X - 1.5, Y - 1.5, cs + 2, cs + 2); }
+  x.fillStyle = T.muted; x.font = "10px " + FONT; x.fillText("c →", pad, S - 4); x.save(); x.translate(10, S - pad - 4); x.rotate(-Math.PI / 2); x.fillText("d →", 0, 0); x.restore();
+}
+
+// share card (1200 × 675 png)
+async function drawCard(cv, r) {
+  await document.fonts.load("700 40px JetBrains Mono").catch(() => {});
+  cv.width = 1200; cv.height = 675; const x = cv.getContext("2d"); x.imageSmoothingEnabled = false;
+  x.fillStyle = T.bg; x.fillRect(0, 0, 1200, 675);
+  x.fillStyle = "rgba(214,255,226,.035)"; for (let X = 0; X < 1200; X += 22) for (let Y = 0; Y < 675; Y += 22) x.fillRect(X, Y, 2, 2);
+  const g = TK.OBJECTS[CONFIG.object]({}); TK.draw(x, g, { theme: T, cell: 8, x: 60, y: 180, shadowLen: 900 });
+  const col = r.verdict === "exposed" ? T.red : r.verdict === "hidden" ? T.accent : T.muted, X0 = 560;
+  x.font = "400 22px " + FONT; x.fillStyle = T.muted; x.fillText("anon@shor-lab ~ %", X0, 112); x.fillStyle = T.ink; x.fillText("shor attack " + short(r.a), X0 + 250, 112);
+  x.font = "700 104px " + FONT; x.fillStyle = col; x.shadowColor = col; x.shadowBlur = 24; x.fillText(r.verdict + ".", X0 - 6, 236); x.shadowBlur = 0;
+  const rows = [["chain", `${r.chain} · ${r.type}`], ["public key", r.verdict === "exposed" ? "visible on-chain" : r.verdict === "hidden" ? "only a hash so far" : r.verdict === "no key" ? "no private key exists" : "unknown"],
+    ["toy attack", r.toy && r.toy.found && r.toy.found.ok ? "5-bit key broken ✓" : "—"], ["survives until", r.surv]];
+  rows.forEach(([k, v], i) => { const Y = 318 + i * 58; x.font = "400 20px " + FONT; x.fillStyle = T.muted; x.fillText(k, X0, Y);
+    x.font = "500 26px " + FONT; x.fillStyle = k === "survives until" ? col : T.ink; x.fillText(v, X0 + 210, Y); x.fillStyle = "rgba(214,255,226,.08)"; x.fillRect(X0, Y + 20, 580, 1); });
+  x.font = "400 16px " + FONT; x.fillStyle = T.muted; x.fillText("* estimate, not a forecast · not financial advice", X0, 600);
+  x.fillStyle = T.ink; x.font = "600 16px " + FONT; x.fillText("$SHOR · your wallet vs. a quantum computer.", X0, 630);
+}
+
+let SHOTS = 1024, busy = false;
+async function attack(raw, from) {
+  if (busy) return; const hint = from === "hero" ? $("#heroHint") : $("#toolHint"), info = detect(raw || "");
+  if (/\s/.test((raw || "").trim()) && (raw || "").trim().split(/\s+/).length >= 12) { hint.textContent = "that looks like a seed phrase. never paste it anywhere. shor only needs an address."; hint.classList.add("err"); return; }
+  if (!info) { hint.textContent = "that doesn't look like a sol, btc or eth address."; hint.classList.add("err"); return; }
+  hint.classList.remove("err"); hint.textContent = from === "hero" ? "attacking. results below." : "attacking…";
+  busy = true; $$("#hGo,#tGo").forEach(b => b.disabled = true); $("#tIn").value = info.a;
+  if (from === "hero") $("#tool").scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+  const o = $("#scanOut"); o.innerHTML = `
+    <div class="verdict"><div><div class="k" id="vK">verdict · ${info.chain} · ${new Date().toTimeString().slice(0, 5)}</div><div class="big mut" id="vBig">attacking…</div></div><div class="what" id="vWhy"><span>${esc(info.a)}</span></div></div>
+    <div class="facts"><div><div class="k">chain</div><div class="v">${info.chain}</div></div><div><div class="k">address type</div><div class="v" id="fType">…</div></div><div><div class="k">curve</div><div class="v">${info.curve}</div></div><div><div class="k">balance at risk</div><div class="v" id="fBal">…</div></div></div>
+    <div class="duo"><div><div class="k"><span>agent log</span><span class="lamp">preview · narration scripted, numbers real</span></div><div class="alog" id="alog"></div></div>
+      <div><div class="k"><span>toy attack · real simulator</span></div><canvas class="toycv" id="toyCv"></canvas><div class="toyres" id="toyRes">waiting for the circuit…</div></div></div>
+    <div class="surv" id="surv" hidden></div><div class="sharebox" id="share" hidden></div>`;
+  const log = (html, ag = true) => { const d = document.createElement("div"); d.innerHTML = (ag ? `<span class="ag">agent:</span> ` : "") + html; $("#alog").append(d); };
+  log(`<span class="mut">anon@shor-lab ~ %</span> shor attack ${esc(short(info.a))}`, false);
+  const expP = exposure(info), k = await SIM.toyKey(info.a);
+  await sleep(350); log("reading the address…");
+  const r = await expP; for (const l of r.log) { await sleep(380); log(l); }
+  await sleep(380); log(r.verdict === "exposed" ? `public key: <b class="red">visible</b>. a big enough quantum computer has everything it needs.` : r.verdict === "hidden" ? `public key: <b class="acc">not visible yet</b>. only a hash is out there.` : r.verdict === "no key" ? `no private key to find here.` : `couldn't finish the exposure check.`);
+  $("#fType").textContent = r.label || r.type || "—"; $("#fBal").textContent = r.bal;
+  // toy attack: the real algorithm on a 5-bit stand-in key made from this address
+  await sleep(420); log(`scaling the key down to <b>5 bits</b> so it fits the simulator (a stand-in made from the address hash)`);
+  const toy = SIM.ecdlp(k, SHOTS, k * 7919); r.toy = toy;
+  await sleep(420); log(`toy curve y² = x³ + 6x + 7 (mod 23) · Q = (${toy.Q[0]}, ${toy.Q[1]}) · <b>${toy.qubits}</b> qubits · <b>${fmt(toy.amps)}</b> amplitudes`);
+  await sleep(420); log(`firing <b>${fmt(SHOTS)}</b> shots…`);
+  const t0 = performance.now(), dur = reduce ? 0 : 900;
+  await new Promise(res => { const f = () => { const pr = dur ? Math.min(1, (performance.now() - t0) / dur) : 1; drawToy($("#toyCv"), toy, pr); pr < 1 ? requestAnimationFrame(f) : res(); }; f(); });
+  const fd = toy.found;
+  if (fd) { log(`top outcome (c, d) = (${fd.c}, ${fd.d}) · c is odd → k = d · c⁻¹ mod 32 = <b>${fd.k}</b>`); await sleep(380);
+    log(`check: ${fd.k} · G = (${toy.Q[0]}, ${toy.Q[1]}) = Q ${fd.ok ? '<b class="acc">✓ key recovered</b>' : "✗"}`);
+    $("#toyRes").innerHTML = `stand-in key <b>k = ${k}</b> · recovered <b class="acc">${fd.k}</b> from the public point alone.<br>bright cells: measured (c, d). they all sit on d = ${k}·c mod 32.`; }
+  await sleep(380); log(`at 256 bits this needs ~1,200 logical qubits (google, mar 2026). the largest public break so far: 15 bits.`);
+  const vb = $("#vBig"); vb.textContent = r.verdict + "."; vb.className = "big " + (r.verdict === "exposed" ? "red" : r.verdict === "hidden" ? "acc" : "mut");
+  $("#vWhy").innerHTML = `${esc(r.why)}<br><span>${esc(info.a)}</span>`;
+  const sv = $("#surv"); sv.hidden = false;
+  sv.innerHTML = `<div><div class="k">survives until</div><div class="y ${r.verdict === "exposed" ? "red" : r.verdict === "hidden" ? "acc" : "mut"}">${esc(r.surv)}</div></div><p>${r.verdict === "exposed" ? "An exposed key is safe until a machine can run Shor at 256 bits. Most expert estimates put that in the 2030s; we show the middle of the 2030–2035 window." : r.verdict === "hidden" ? "A hidden key is safe until your first spend reveals it. After Q-day even a spend could be raced: Google's estimate runs in minutes, less than a bitcoin block." : r.verdict === "no key" ? "No private key exists for this address, so Shor has nothing to recover." : "Run it again once the network answers."} <br>* an estimate, not a forecast.</p>`;
+  const sh = $("#share"); sh.hidden = false;
+  sh.innerHTML = `<div class="k" style="margin-bottom:14px">your result card</div><canvas id="cardCv"></canvas><div class="ctas"><button class="btn pri" id="dl">download png</button><a class="btn" id="post" target="_blank" rel="noopener">post on X</a></div>`;
+  await drawCard($("#cardCv"), r);
+  $("#dl").onclick = () => $("#cardCv").toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "shor-" + r.chain + "-" + r.verdict.replace(" ", "") + ".png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); });
+  const txt = `my wallet vs. a quantum computer: ${r.verdict}. survives until ${r.surv}\n\nchecked mine with $SHOR` + (CONFIG.site ? "\n" + CONFIG.site : "");
+  $("#post").href = "https://x.com/intent/tweet?text=" + encodeURIComponent(txt);
+  // hero HUD + liveline + recent
+  $("#hudT").textContent = short(info.a); $("#hudL").textContent = fd && fd.ok ? "100% (toy key)" : "—";
+  $("#liveline").innerHTML = `last attack: <b>${r.chain}</b> · <b class="${r.verdict === "exposed" ? "red" : "acc"}">${r.verdict}</b> · toy key recovered in ${fmt(SHOTS)} shots.`;
+  saveRecent({ a: info.a, chain: info.chain, v: r.verdict }); hint.textContent = from === "hero" ? "address only. shor never asks for keys or seed phrases." : "done. paste another address to go again.";
+  busy = false; $$("#hGo,#tGo").forEach(b => b.disabled = false);
+}
+function saveRecent(e) { let l = []; try { l = JSON.parse(localStorage.getItem("shor.recent") || "[]"); } catch (_) {}
+  l = [e, ...l.filter(x => x.a !== e.a)].slice(0, 5); try { localStorage.setItem("shor.recent", JSON.stringify(l)); } catch (_) {} renderRecent(l); }
+function renderRecent(l) { if (!l) { try { l = JSON.parse(localStorage.getItem("shor.recent") || "[]"); } catch (_) { l = []; } }
+  $("#recentK").hidden = !l.length;
+  $("#recent").innerHTML = l.map(e => `<button data-a="${esc(e.a)}"><span>${esc(e.chain)} · ${esc(short(e.a))}</span><span class="${e.v === "exposed" ? "r" : e.v === "hidden" ? "g" : ""}">${esc(e.v)}</span></button>`).join("");
+  $$("#recent button").forEach(b => b.onclick = () => attack(b.dataset.a, "tool")); }
+renderRecent();
+$("#hGo").onclick = () => attack($("#hIn").value, "hero"); $("#tGo").onclick = () => attack($("#tIn").value, "tool");
+$("#hIn").onkeydown = e => { if (e.key === "Enter") $("#hGo").click(); }; $("#tIn").onkeydown = e => { if (e.key === "Enter") $("#tGo").click(); };
+$$("#tryHero .chip").forEach(b => b.onclick = () => { $("#hIn").value = b.dataset.a; attack(b.dataset.a, "hero"); });
+$$("#tShots .chip").forEach(b => b.onclick = () => { $$("#tShots .chip").forEach(x => x.classList.toggle("on", x === b)); SHOTS = +b.dataset.v; });
+
+// ---------- 03 simulator ----------
+const SIMS = { mode: "f15", base: 7, shots: 1024, res: null };
+const BASES = { f15: [2, 7, 11, 13], f21: [2, 5, 8, 10] };
+function setBases() { const toy = SIMS.mode === "toy";
+  $("#mBaseK").textContent = toy ? "secret key k (hidden from the attack)" : "base a";
+  if (toy) { if (!SIMS.key) SIMS.key = 1 + Math.floor(Math.random() * 31); $("#mBase").innerHTML = `<button class="chip on" id="newKey">new random key</button>`; $("#newKey").onclick = () => { SIMS.key = 1 + Math.floor(Math.random() * 31); runSim(); }; return; }
+  const list = BASES[SIMS.mode]; if (!list.includes(SIMS.base)) SIMS.base = list[0];
+  $("#mBase").innerHTML = list.map(a => `<button class="chip ${a === SIMS.base ? "on" : ""}" data-v="${a}">${a}</button>`).join("");
+  $$("#mBase .chip").forEach(b => b.onclick = () => { SIMS.base = +b.dataset.v; setBases(); runSim(); }); }
+function canvasSize(cv, H) { const d = devicePixelRatio || 1, W = cv.parentElement.clientWidth; cv.width = W * d; cv.height = H * d; cv.style.height = H + "px"; const x = cv.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H); return [x, W]; }
+function drawCircuit() {
+  const cv = $("#circCv"), mode = SIMS.mode, small = innerWidth < 600;
+  const groups = mode === "toy" ? [["a", 5, "m"], ["b", 5, "m"], ["point", 5, "w"]] : mode === "f21" ? [["x", 10, "m"], ["y", 5, "w"]] : [["x", 8, "m"], ["y", 4, "w"]];
+  const rows = groups.reduce((s, g) => s + g[1], 0), rh = small ? 9 : 12, H = rows * rh + 28, [x, W] = canvasSize(cv, H);
+  const L = small ? 58 : 86, R = W - 8, X = f => L + (R - L) * f, rowY = i => 14 + i * rh + rh / 2;
+  const box = (x0, x1, r0, r1, label, col) => { const y0 = rowY(r0) - rh / 2 + 1, y1 = rowY(r1) + rh / 2 - 1;
+    x.fillStyle = T.card; x.fillRect(x0, y0, x1 - x0, y1 - y0); x.strokeStyle = col || T.line; x.lineWidth = 1.5; x.strokeRect(x0 + .5, y0 + .5, x1 - x0 - 1, y1 - y0 - 1);
+    x.fillStyle = col === T.accent ? T.accent : T.ink; x.font = (small ? "10px " : "500 11.5px ") + FONT; x.textAlign = "center"; x.fillText(label, (x0 + x1) / 2, (y0 + y1) / 2 + 4); x.textAlign = "left"; };
+  let r = 0; const spans = [];
+  groups.forEach(([lab, n]) => { for (let k = 0; k < n; k++) { x.fillStyle = "rgba(214,255,226,.16)"; x.fillRect(L, Math.round(rowY(r + k)), R - L, 1); }
+    x.fillStyle = T.muted; x.font = "11px " + FONT; x.textAlign = "right"; x.fillText(`${lab} · ${n}`, L - 14, rowY(r + (n - 1) / 2) + 4); x.textAlign = "left";
+    x.fillRect(L - 7, rowY(r) - 3, 1, rowY(r + n - 1) - rowY(r) + 6); spans.push([r, r + n - 1]); r += n; });
+  const m = groups.map((g, i) => g[2] === "m" ? spans[i] : null).filter(Boolean);
+  m.forEach(([a, b]) => box(X(.04), X(.13), a, b, "h", T.accent));
+  if (mode !== "toy") box(X(.04), X(.13), spans[1][0], spans[1][1], small ? "1" : "init 1");
+  box(X(.22), X(.5), 0, rows - 1, mode === "toy" ? "+ aG + bQ" : `· a^x mod ${mode === "f21" ? 21 : 15}`);
+  m.forEach(([a, b]) => box(X(.59), X(.8), a, b, mode === "toy" ? "qft" : "qft†", T.accent));
+  m.forEach(([a, b]) => box(X(.88), X(.99), a, b, small ? "m" : "measure"));
+  $("#circNote").textContent = mode === "toy" ? "a, b: 5 qubits each · point: 5" : `x: ${groups[0][1]} qubits · y: ${groups[1][1]}`;
+}
+function drawHist(prog) {
+  const res = SIMS.res, cv = $("#histCv");
+  if (SIMS.mode === "toy") { const [x, W] = canvasSize(cv, Math.min(320, cv.parentElement.clientWidth)); cv.style.width = ""; drawToy(cv, res, prog); return; }
+  cv.style.width = ""; const H = 220, [x, W] = canvasSize(cv, H), Q = res.dist.length, bins = Math.min(Q, Math.floor((W - 4) / 3)), per = Q / bins, bw = (W - 4) / bins;
+  const th = new Float64Array(bins), cn = new Float64Array(bins);
+  for (let i = 0; i < Q; i++) { const b = Math.min(bins - 1, Math.floor(i / per)); th[b] += res.dist[i]; cn[b] += res.counts[i]; }
+  const top = 16, base = H - 34, maxE = Math.max(...th) * res.shots * 1.15 || 1, hgt = v => (v / maxE) * (base - top);
+  x.fillStyle = "rgba(214,255,226,.1)"; x.fillRect(0, base, W, 1);
+  for (let b = 0; b < bins; b++) { const X = 2 + b * bw, e = th[b] * res.shots, c = cn[b] * prog;
+    if (e > .5) { x.fillStyle = "rgba(214,255,226,.09)"; x.fillRect(X, base - hgt(e), Math.max(1, bw - 1), hgt(e)); }
+    if (c > 0) { x.fillStyle = T.accent; x.shadowColor = T.accent; x.shadowBlur = 6; x.fillRect(X, base - hgt(c), Math.max(1, bw - 1), hgt(c)); x.shadowBlur = 0; } }
+  // label the peaks
+  const peaks = [...res.dist.keys()].sort((a, b) => res.dist[b] - res.dist[a]).filter(i => res.dist[i] > .02).slice(0, 8).sort((a, b) => a - b);
+  x.font = "10px " + FONT; x.fillStyle = T.muted; x.textAlign = "center"; let last = -99;
+  peaks.forEach(i => { const X = 2 + Math.floor(i / per) * bw + bw / 2; if (X - last > 30) { x.fillText(i, X, base + 14); last = X; } });
+  x.textAlign = "left"; x.fillText(`measured x (0–${Q - 1})`, 0, H - 4); x.textAlign = "right"; x.fillText("faint: theory · bright: shots", W, H - 4); x.textAlign = "left";
+}
+let simAnim = 0;
+function runSim() {
+  const mode = SIMS.mode, t0 = performance.now(), res = mode === "toy" ? SIM.ecdlp(SIMS.key, SIMS.shots, (Math.random() * 1e9) | 0) : SIM.factor(mode === "f21" ? 21 : 15, SIMS.base, SIMS.shots, (Math.random() * 1e9) | 0);
+  const ms = performance.now() - t0; SIMS.res = res; drawCircuit();
+  const g = res.gates, total = g.h + g.cp + g.swap + g.oracle;
+  $("#sQ").textContent = res.qubits; $("#sA").textContent = fmt(res.amps); $("#sG").textContent = fmt(total);
+  $("#histK").textContent = mode === "toy" ? "measured (c, d) pairs" : "measured values of x";
+  $("#histNote").textContent = `${g.h} h · ${g.cp} controlled-phase · ${g.swap} swap · 1 oracle · ${ms.toFixed(0)} ms`;
+  $("#simRes").innerHTML = `<span class="big">running…</span>&nbsp;`;
+  const id = ++simAnim, dur = reduce ? 0 : 1100, start = performance.now();
+  const step = () => { if (id !== simAnim) return; const p = dur ? Math.min(1, (performance.now() - start) / dur) : 1;
+    drawHist(p); $("#sS").textContent = fmt(Math.round(res.shots * p)); if (p < 1) requestAnimationFrame(step); else simDone(res); };
+  step();
+}
+function simDone(res) {
+  const el = $("#simRes");
+  if (SIMS.mode === "toy") { const f = res.found;
+    el.innerHTML = f ? `<span class="big">k = ${f.k} <span class="acc">✓</span></span>Public point <b>Q = (${res.Q[0]}, ${res.Q[1]})</b> on y² = x³ + 6x + 7 (mod 23), 32 points. Top outcome <b>(c, d) = (${f.c}, ${f.d})</b>, c is odd, so k = d · c⁻¹ mod 32 = <b>${f.k}</b>. Check: ${f.k}·G = Q ${f.ok ? "✓" : "✗"}. The secret was ${res.k}. The same steps, at 256 bits, are what a big quantum computer would run on a real wallet.` : `<span class="big">no luck this run</span>Run it again.`;
+    return; }
+  if (res.factors) { const [p, q] = res.factors, h = res.r / 2;
+    el.innerHTML = `<span class="big">${res.N} = ${Math.min(p, q)} × ${Math.max(p, q)} <span class="acc">✓</span></span>The peaks sit at multiples of 2<sup>${res.t}</sup>/r. Continued fractions on <b>${res.used}/${1 << res.t}</b> give the period <b>r = ${res.r}</b>, so ${res.a}<sup>${res.r}</sup> ≡ 1 (mod ${res.N}). Then gcd(${res.a}<sup>${h}</sup> − 1, ${res.N}) and gcd(${res.a}<sup>${h}</sup> + 1, ${res.N}) give the factors. Swap ${res.N} for a 256-bit curve and this is how a wallet key falls.`; }
+  else if (res.r) el.innerHTML = `<span class="big">r = ${res.r}: unlucky base</span>${res.r % 2 ? `The period is odd, so it can't be split.` : `${res.a}<sup>${res.r / 2}</sup> ≡ −1 (mod ${res.N}), so the gcd trick gives nothing.`} That's normal: real Shor just picks another base and runs again. Try another a.`;
+  else el.innerHTML = `<span class="big">no period found</span>Run it again with more shots.`;
+}
+$$("#mMode .chip").forEach(b => b.onclick = () => { $$("#mMode .chip").forEach(x => x.classList.toggle("on", x === b)); SIMS.mode = b.dataset.v; setBases(); runSim(); });
+$$("#mShots .chip").forEach(b => b.onclick = () => { $$("#mShots .chip").forEach(x => x.classList.toggle("on", x === b)); SIMS.shots = +b.dataset.v; runSim(); });
+$("#mRun").onclick = runSim;
+setBases(); drawCircuit();
+{ let ran = false; const io = new IntersectionObserver(es => { if (!ran && es.some(e => e.isIntersecting)) { ran = true; runSim(); } }, { threshold: .25 }); io.observe($("#sim")); }
+addEventListener("resize", () => { drawCircuit(); if (SIMS.res) drawHist(1); });
+
+// ---------- top bar + active nav ----------
+const secs = $$("section.sess");
+addEventListener("scroll", () => { $("#top").classList.toggle("solid", scrollY > 10);
+  const cur = secs.filter(s => s.getBoundingClientRect().top < innerHeight * .4).pop();
+  $$(".nav a").forEach(a => a.classList.toggle("on", !!cur && a.getAttribute("href") === "#" + cur.id)); }, { passive: true });
+</script>
+</body></html>
